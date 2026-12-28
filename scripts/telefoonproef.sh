@@ -9,7 +9,7 @@ proef() { # draait één test in een eigen proces
   grep -q '^OK (1 test)' <<<"$o" || {
     adb exec-out screencap -p > "beelden/fout-$1.png"
     adb pull /sdcard/Android/data/nl.leon.food/files/gemist.png "beelden/fout-$1-gemist.png" || true
-    echo "--- server"; tail -20 server.log; echo "--- telefoon"; adb logcat -d | grep -iE "leon.food|Toast|ANR" | tail -30
+    echo "--- server"; tail -20 server.log; echo "--- telefoon"; adb logcat -d | grep -E "Actie mislukt|AndroidRuntime|ANR in" | tail -30
     echo "MISLUKT: $1"; exit 1; }
 }
 beeld() { sleep 2; adb exec-out screencap -p > "beelden/$1.png"; }
@@ -17,6 +17,8 @@ net() { adb shell svc wifi "$1"; adb shell svc data "$1"; sleep 5; }
 
 adb install uit/v1.apk && adb install uit/test.apk
 [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ] && adb shell pm grant nl.leon.food android.permission.POST_NOTIFICATIONS
+# Een pas gestarte emulator heeft soms nog geen netwerk. Wacht tot de server vanaf het toestel bereikbaar is.
+for i in $(seq 60); do adb shell 'echo | nc -w 2 10.0.2.2 8080 >/dev/null 2>&1 && echo ja' | grep -q ja && break; echo "netwerk nog niet klaar ($i)"; sleep 2; done
 proef aanmelden
 proef schermen
 proef koken

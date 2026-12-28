@@ -7,6 +7,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -76,9 +79,9 @@ class MainActivity : ComponentActivity() {
 
 /** Voert netwerkwerk uit en toont fouten in gewone taal. */
 class Run(private val scope: CoroutineScope, private val say: (String) -> Unit) {
-    operator fun invoke(f: suspend () -> Unit) { scope.launch { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { say(e.message ?: "Er ging iets mis.") } } }
+    operator fun invoke(f: suspend () -> Unit) { scope.launch { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w("food", "Actie mislukt: ${e.message}, oorzaak: ${e.cause}"); say(e.message ?: "Er ging iets mis.") } } }
 }
-@Composable fun rememberRun(): Run { val s = rememberCoroutineScope(); val c = LocalContext.current; return remember { Run(s) { Toast.makeText(c, it, Toast.LENGTH_LONG).show() } } }
+@Composable fun rememberRun(): Run { val s = rememberCoroutineScope(); val c = LocalContext.current; return remember { Run(s) { t -> Handler(Looper.getMainLooper()).post { Toast.makeText(c, t, Toast.LENGTH_LONG).show() } } } }
 
 @Composable fun Root(incoming: MutableState<Intent?>) {
     val c = LocalContext.current
