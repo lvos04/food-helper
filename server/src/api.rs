@@ -615,8 +615,8 @@ fn check_doc(kind: &str, v: &Value, w: &planner::World) -> Res<Value> {
     })
 }
 async fn list_docs(State(app): S, u: User, Path(kind): Path<String>) -> J {
-    let rows = sqlx::query("select data, version from docs where household_id=$1 and kind=$2 order by updated_at, id").bind(u.hh).bind(&kind).fetch_all(&app.db).await?;
-    Ok(Json(json!(rows.iter().map(|r| json!({"data": r.get::<Value,_>(0), "version": r.get::<i64,_>(1)})).collect::<Vec<_>>())))
+    let rows = sqlx::query("select data, version, id from docs where household_id=$1 and kind=$2 order by data->>'name', updated_at, id").bind(u.hh).bind(&kind).fetch_all(&app.db).await?;
+    Ok(Json(json!(rows.iter().map(|r| json!({"id": r.get::<Uuid,_>(2), "data": r.get::<Value,_>(0), "version": r.get::<i64,_>(1)})).collect::<Vec<_>>())))
 }
 fn may_edit(u: &User, kind: &str, id: Uuid) -> Res<()> {
     match kind {

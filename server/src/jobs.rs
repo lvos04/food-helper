@@ -28,7 +28,7 @@ pub async fn once<F: Future<Output = Res<Value>>>(app: &App, hh: Option<Uuid>, k
     Ok(true)
 }
 
-/// Alleen accounts met meldingen aan. Jessie staat standaard uit. F096
+/// Alleen accounts met meldingen aan. Leden staan standaard uit. F096
 pub async fn notify(app: &App, hh: Uuid, key: &str, title: &str, body: &str, due: DateTime<Utc>) -> Res<()> {
     sqlx::query("insert into notifications (id, household_id, user_id, dedupe, title, body, due_at) select gen_random_uuid(), $1, id, $2, $3, $4, $5 from users where household_id=$1 and notify on conflict do nothing")
         .bind(hh).bind(key).bind(title).bind(body).bind(due).execute(&app.db).await?;

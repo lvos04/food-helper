@@ -48,7 +48,7 @@ fn world() -> World {
     }
     World {
         now: Utc.with_ymd_and_hms(2027, 1, 2, 8, 0, 0).unwrap(),
-        eaters: vec![eater(1, "Leon"), eater(2, "Jessie")],
+        eaters: vec![eater(1, "Leon"), eater(2, "Huisgenoot")],
         ings: c.ingredients.clone(),
         recipes: c.recipes.clone(),
         stores: vec![store(1, "ah"), store(2, "jumbo")],

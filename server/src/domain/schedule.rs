@@ -31,8 +31,9 @@ pub fn on_vacation(s: &Settings, date: NaiveDate) -> bool {
 
 pub fn max_minutes(s: &Settings, d: &DayTemplate) -> Option<u32> {
     match (d.busy, d.max_minutes) {
-        (_, Some(m)) => Some(m),
-        (true, None) => Some(s.quick_minutes),
+        // Een drukke avond is altijd minstens zo snel als de gewone grens.
+        (true, m) => Some(m.map_or(s.quick_minutes, |m| m.min(s.quick_minutes))),
+        (false, Some(m)) => Some(m),
         _ => None,
     }
 }
