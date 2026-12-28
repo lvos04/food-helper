@@ -7,13 +7,22 @@ Stand: 28 december 2026. Prijzen en menu's in deze tests zijn verzonnen.
 | Proef | Omgeving | Uitslag |
 |---|---|---|
 | Rekenregels, planner, recepten en tekstherkenning | `cargo test --test kern` | 81 van 81 goed |
-| Server met echte PostgreSQL 16: proefroute, twee telefoons, rechten, gescheiden huishoudens, migraties, herstel, taken | `cargo test --test server` | @SERVER@ |
+| Server met echte PostgreSQL 16: proefroute, twee telefoons, rechten, gescheiden huishoudens, migraties, herstel, taken | `cargo test --test server` | 54 van 54 goed |
 | Tweede controle van de planner: alle mogelijke weken doorrekenen en vergelijken | `a_referentie_…` | goed |
 | Lokale rekenkern van de app gelijk aan de server | 60 gedeelde voorbeelden | goed |
 | Webbeheer, alle schermen, 400 en 1100 pixels, licht en donker | Chromium | goed |
 | Installatie met Docker Compose, map per dataset, gebruiker 568 | Docker 29 op Linux | goed |
 | Back-up uit de ene installatie herstellen in een lege tweede | Docker 29 op Linux | goed: 148 producten, 6 plannen, account en instellingen gelijk |
+| Bestaande installatie bijwerken naar de nieuwe server-image | Docker 29 op Linux | goed: account, producten, plannen en instellingen gelijk |
 | Telefoonproef: schone installatie, aanmelden, offline afvinken, update met wachtende wijziging, tweede telefoon, synchroniseren | Emulator met Android 9 en 15 | @TEL@ |
+
+## Onafhankelijke beoordeling
+
+Een aparte beoordelaar las alle code en vond vijftien fouten. Alle vijftien zijn hersteld. Elf ervan worden bewaakt door een nieuwe servertest en één door een rekentest in de app. Drie aanpassingen in de app zijn wel gebouwd maar niet apart beproefd: wisselen van account, het doorbreken van een lange wachttijd bij het versturen en de toestemming voor de kooktimer.
+
+De zwaarste punten gingen over allergieën: schaaldieren en weekdieren waren in de webapp niet op te slaan, een vastgezet of verplaatst gerecht hield geen rekening met een nieuwe allergie, en een eigen recept met een niet herkend ingrediënt kon worden goedgekeurd.
+
+Een tweede beoordelingsronde hoort vóór de definitieve uitgave en is nog niet gedaan.
 
 ## Nog niet uitgevoerd
 

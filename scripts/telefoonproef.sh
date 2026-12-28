@@ -16,6 +16,7 @@ adb install uit/v1.apk && adb install uit/test.apk
 proef aanmelden
 proef schermen
 proef koken
+adb pull /sdcard/Android/data/nl.leon.food/files/koken.png beelden/licht-koken.png || true
 net disable
 proef offlineAfvinken
 adb shell am force-stop nl.leon.food

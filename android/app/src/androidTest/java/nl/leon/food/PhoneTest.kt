@@ -1,6 +1,7 @@
 package nl.leon.food
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -62,8 +63,10 @@ class PhoneTest {
             sc.onActivity { it.show(date, x) }
             see("Klaarleggen"); ui.onNodeWithText("Beginnen").performClick()
             see("Stap 1 van")
-            repeat(2) { n -> ui.onNodeWithText("Eigen timer").performClick(); ui.onNodeWithText("Minuten").performTextInput("${20 + n}"); ui.onNodeWithText("Starten").performScrollTo().performClick(); ui.waitUntil(10_000) { runBlocking { r.dao.timers().size } == n + 1 } }
-            ui.onNodeWithText("Volgende").performClick(); see("Stap 2 van")
+            repeat(2) { n -> ui.onNodeWithText("Eigen timer").performClick(); ui.onNodeWithText("Minuten").performTextInput("${20 + n}"); // Het paneel schuift nog door het toetsenbord; een tik op coördinaten kan er dan naast vallen.
+                ui.onNodeWithText("Starten").performSemanticsAction(SemanticsActions.OnClick); ui.waitUntil(10_000) { runBlocking { r.dao.timers().size } == n + 1 } }
+            ui.onNodeWithText("Volgende").performClick(); see("Stap 2 van"); Thread.sleep(1500)
+            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { b -> java.io.File(c.getExternalFilesDir(null), "koken.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
             val ends = runBlocking { r.dao.timers().map { it.endsAt } }
             sc.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
             see("Stap 2 van")

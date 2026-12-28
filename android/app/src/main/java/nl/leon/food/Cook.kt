@@ -81,7 +81,7 @@ import java.util.Locale
                 }
             }
         }
-        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Plain("Voorlezen") { read() }; Plain("Spreek") { mic() }; Plain("Eigen timer") { ask = true }; Plain("Er gaat iets mis") { help = true } }
+        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Plain("Voorlezen") { read() }; Plain("Spreek") { mic() }; Plain("Eigen timer") { ask = true }; Plain("Er gaat iets mis") { help = true } }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton({ step(i - 1) }, Modifier.weight(1f).heightIn(min = 72.dp), i >= 0) { Text("Vorige", style = MaterialTheme.typography.titleMedium) }
             Button({ step(i + 1) }, Modifier.weight(1f).heightIn(min = 72.dp), i < steps.size) { Text(if (i < 0) "Beginnen" else if (i == steps.size - 1) "Klaar" else "Volgende", style = MaterialTheme.typography.titleMedium) }

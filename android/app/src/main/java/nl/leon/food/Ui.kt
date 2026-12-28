@@ -30,7 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -91,7 +93,7 @@ class Run(private val scope: CoroutineScope, private val say: (String) -> Unit) 
     var cook by rememberSaveable { mutableStateOf<String?>(null) }
     var shared by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(i) {
-        when (val t = i?.getStringExtra("tab")) { null -> {} "kook" -> cook = Repo.today() else -> { tab = t; cook = null } }
+        when (val t = i?.getStringExtra("tab")) { null -> {} "kook" -> { cook = Repo.today(); tab = "vandaag" } else -> { tab = t; cook = null } }
         if (i?.action == Intent.ACTION_SEND) shared = i.getStringExtra(Intent.EXTRA_TEXT)
         incoming.value = null
     }
@@ -104,7 +106,7 @@ class Run(private val scope: CoroutineScope, private val say: (String) -> Unit) 
     Scaffold(bottomBar = {
         NavigationBar {
             for ((k, t) in listOf("vandaag" to "Vandaag", "week" to "Week", "lijst" to "Lijst", "voorraad" to "Voorraad", "meer" to "Meer"))
-                NavigationBarItem(tab == k, { tab = k }, icon = { Text(when (k) { "vandaag" -> "◐"; "week" -> "▤"; "lijst" -> "✓"; "voorraad" -> "▦"; else -> "≡" }, style = MaterialTheme.typography.titleLarge) }, label = { Text(t, maxLines = 1) })
+                NavigationBarItem(tab == k, { tab = k }, icon = { Text(when (k) { "vandaag" -> "◐"; "week" -> "▤"; "lijst" -> "✓"; "voorraad" -> "▦"; else -> "≡" }, style = MaterialTheme.typography.titleLarge) }, label = { Text(t, maxLines = 1, softWrap = false, fontSize = with(LocalDensity.current) { 12.dp.toSp() }) })
         }
     }) { p ->
         Column(Modifier.padding(p).consumeWindowInsets(p).imePadding()) {
@@ -161,7 +163,7 @@ class Run(private val scope: CoroutineScope, private val say: (String) -> Unit) 
 }
 @Composable fun Entry(label: String, v: MutableState<String>, number: Boolean = false, password: Boolean = false, lines: Int = 1) = OutlinedTextField(v.value, { v.value = it }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = lines == 1, minLines = lines,
     visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None, keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else if (number) KeyboardType.Decimal else KeyboardType.Text))
-@Composable fun Choices(options: List<kotlin.Pair<String, String>>, now: String, pick: (String) -> Unit) = @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { options.forEach { (k, t) -> FilterChip(now == k, { pick(k) }, { Text(t) }, Modifier.heightIn(min = 48.dp)) } }
+@Composable fun Choices(options: List<kotlin.Pair<String, String>>, now: String, pick: (String) -> Unit) = @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { options.forEach { (k, t) -> FilterChip(now == k, { pick(k) }, { Text(t) }, Modifier.heightIn(min = 48.dp)) } }
 
 // ---------- Aanmelden ----------
 @Composable fun Login(link: Core.Pair?, done: () -> Unit) {
@@ -290,7 +292,7 @@ fun LazyListScope.tips(w: JSONObject) {
                 s.o("shortage")?.let { x -> val fix = x.s("solution"); Notice("Je komt ${eur(x.l("cents"))} tekort. " + fix.ifEmpty { "Verhoog het bedrag of sla een dag over." }, if (fix.isEmpty()) null else "Dit toepassen") { run { r.post("/plan/fix"); r.sync() } } }
                 w.a("nutrition").forEach { n -> Soft("${n.s("name")}: " + listOf("kcal" to "kcal", "protein_g" to "g eiwit", "vegetables_g" to "g groente").mapNotNull { (k, t) -> val g = n.o(k)!!; g.ln("goal")?.let { "${g.ln("planned") ?: "onbekend"} van $it $t" } }.joinToString() + " gemiddeld per avond (schatting)") }
                 w.o("month")?.let { Soft("Maandbudget: nog ${eur(it.l("left_cents"))}") }
-                @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Plain("Waarom deze winkel?") { run { why = r.list("/plan/compare") } }
                     Plain("Navigatie") { w.a("stores").find { it.s("id") == s.s("store_id") }?.let { st -> navigate(c, st) } }
                     Plain("Delen") { run { val t = r.get("/plan/share").s("text"); c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Week delen")) } }
@@ -303,7 +305,7 @@ fun LazyListScope.tips(w: JSONObject) {
                 Soft(day(d.s("date")) + (if (d.b("locked")) " · vastgezet" else "") + (if (d.b("from_stock")) " · uit voorraad" else ""))
                 Text(d.s("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Soft("${d.l("minutes")} min · ${eur(d.l("cost_per_portion"))} per portie")
-                @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Plain("Recept") { recipe = d.s("date") }; Plain("Iets anders") { swap = d.s("date") }; Plain("Verplaats") { move = d }
                     Plain(if (d.b("locked")) "Losmaken" else "Vastzetten") { run { r.post("/plan/lock", obj("date" to d.s("date"), "locked" to !d.b("locked"))); r.sync() } }
                 }
@@ -366,9 +368,14 @@ fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("
             }
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 3.dp) {
-            Column(Modifier.padding(16.dp, 10.dp), Arrangement.spacedBy(6.dp)) {
+            val sums = @Composable {
                 Text("In de kar: ${eur(t.l("taken_cents"))}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Soft("Verwacht ${eur(t.l("expected_cents"))}" + (w.ln("budget_cents")?.let { if (t.l("taken_cents") > it) ", ${eur(t.l("taken_cents") - it)} boven budget" else ", budget ${eur(it)}" } ?: ""))
+            }
+            // Liggend is de hoogte schaars: alles op één regel, zodat de lijst zichtbaar blijft.
+            if (LocalConfiguration.current.screenHeightDp < 480) Row(Modifier.padding(16.dp, 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { sums() }; Plain("Toevoegen") { add = true }; Button({ finish = true }, Modifier.heightIn(min = 48.dp)) { Text("Afronden") } }
+            else Column(Modifier.padding(16.dp, 10.dp), Arrangement.spacedBy(6.dp)) {
+                sums()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Plain("Toevoegen", Modifier.weight(1f)) { add = true }; Button({ finish = true }, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Afronden") } }
             }
         }
@@ -387,7 +394,10 @@ fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("
     }
 }
 @Composable private fun LineRow(l: JSONObject, n: Long, done: Boolean, out: Boolean = false) = Column(Modifier.padding(vertical = 4.dp)) {
-    Row { Text("${n}x ${l.s("name")}", Modifier.weight(1f), textDecoration = if (done) TextDecoration.LineThrough else null); if (l.s("quality") != "ontbreekt") Price(l.l("unit_cents") * n) }
+    val big = LocalDensity.current.fontScale >= 1.3f
+    val price = @Composable { if (l.s("quality") != "ontbreekt") Price(l.l("unit_cents") * n) }
+    Row { Text("${n}x ${l.s("name")}", Modifier.weight(1f), textDecoration = if (done) TextDecoration.LineThrough else null); if (!big) price() }
+    if (big) price()
     val extra = listOfNotNull(if (out) "Uitverkocht" else null, l.s("offer").ifEmpty { null }, when (l.s("quality")) { "verouderd" -> "prijs verouderd"; "geschat" -> "prijs geschat"; "ontbreekt" -> "prijs onbekend"; else -> null }, l.a("uses").mapNotNull { it.s("label").ifEmpty { null } }.distinct().take(3).joinToString().ifEmpty { null })
     if (extra.isNotEmpty()) Soft(extra.joinToString(" · "))
 }
@@ -475,7 +485,7 @@ fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("
                         val lot = x.o("lot")!!
                         Text(lot.s("name"), fontWeight = FontWeight.SemiBold)
                         Soft(x.s("text") + (if (!lot.b("certain")) " · niet zeker" else "") + (x.ln("days_left")?.let { if (it < 0) " · over datum" else if (it == 0L) " · vandaag op" else " · nog $it dagen" } ?: ""))
-                        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("op" to "Op", "bijna_op" to "Bijna op", "genoeg" to "Genoeg").forEach { (v, t) -> Plain(t) { run { r.act("${lot.s("name")}: $t", "voorraad", null, obj("group" to lot.s("group"), "level" to v)) } } } }
+                        @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf("op" to "Op", "bijna_op" to "Bijna op", "genoeg" to "Genoeg").forEach { (v, t) -> Plain(t) { run { r.act("${lot.s("name")}: $t", "voorraad", null, obj("group" to lot.s("group"), "level" to v)) } } } }
                         HorizontalDivider()
                     }
                 }
