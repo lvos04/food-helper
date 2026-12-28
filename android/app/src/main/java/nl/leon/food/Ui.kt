@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package nl.leon.food
 
 import android.app.Activity
@@ -285,7 +287,8 @@ fun LazyListScope.tips(w: JSONObject) {
                 if (s.strings("missing").isNotEmpty()) Notice("Geen prijs voor: " + s.strings("missing").joinToString())
                 if (s.strings("stale").isNotEmpty()) Notice("Verouderde prijs voor ${s.strings("stale").size} artikelen.")
                 s.strings("notes").forEach { Notice(it) }
-                s.o("shortage")?.let { Notice("Je komt ${eur(it.l("cents"))} tekort. ${it.s("solution")}") }
+                s.o("shortage")?.let { x -> val fix = x.s("solution"); Notice("Je komt ${eur(x.l("cents"))} tekort. " + fix.ifEmpty { "Verhoog het bedrag of sla een dag over." }, if (fix.isEmpty()) null else "Dit toepassen") { run { r.post("/plan/fix"); r.sync() } } }
+                w.a("nutrition").forEach { n -> Soft("${n.s("name")}: " + listOf("kcal" to "kcal", "protein_g" to "g eiwit", "vegetables_g" to "g groente").mapNotNull { (k, t) -> val g = n.o(k)!!; g.ln("goal")?.let { "${g.ln("planned") ?: "onbekend"} van $it $t" } }.joinToString() + " gemiddeld per avond (schatting)") }
                 w.o("month")?.let { Soft("Maandbudget: nog ${eur(it.l("left_cents"))}") }
                 @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Plain("Waarom deze winkel?") { run { why = r.list("/plan/compare") } }
@@ -313,7 +316,7 @@ fun LazyListScope.tips(w: JSONObject) {
     move?.let { d -> Sheet("${d.s("name")} verplaatsen", { move = null }) { (1L..7L).map { LocalDate.parse(w.o("plan")!!.s("shop_date")).plusDays(it).toString() }.filter { it != d.s("date") }.forEach { to -> Plain(day(to) + (View.dinner(w, to)?.let { " (ruilt met ${it.s("name")})" } ?: ""), Modifier.fillMaxWidth()) { run { r.post("/plan/move", obj("from" to d.s("date"), "to" to to)); r.sync(); move = null } } } } }
     why?.let { l -> Sheet("Dezelfde lijst bij elke winkel", { why = null }) { l.forEach { x -> Block(x.s("store_name")) { Price(x.l("checkout_cents")); Text(if (x.b("comparable")) "Compleet en actueel." else "Doet niet mee: ${x.strings("missing").size} zonder prijs, ${x.l("stale")} verouderd."); Plain("Deze winkel kiezen") { run { r.post("/plan/store", obj("store_id" to x.s("store_id"))); r.sync(); why = null } } } } } }
 }
-fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("name"), st.s("address")).filter { it.isNotEmpty() }.joinToString(" "); runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(q)))) }.onFailure { Toast.makeText(c, "Er is geen kaartenapp gevonden.", Toast.LENGTH_LONG).show() } }
+fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("name"), st.s("address")).filter { it.isNotEmpty() }.joinToString(" "); runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(q)))) }.onFailure { c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Adres", q)); Toast.makeText(c, "Er is geen kaartenapp gevonden. Het adres is gekopieerd.", Toast.LENGTH_LONG).show() } }
 
 @Composable fun RecipeSheet(x: JSONObject, close: () -> Unit) = Sheet(x.s("name"), close) {
     val n = x.o("per_portion")
@@ -395,6 +398,7 @@ fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("
     val run = rememberRun()
     val l = i.o("line")!!
     val n = remember { mutableStateOf(i.l("count").toString()) }
+    var other by remember { mutableStateOf<JSONObject?>(null) }
     var alts by remember { mutableStateOf(w.o("substitutes")?.optJSONArray(l.s("key")).objects()) }
     LaunchedEffect(i.s("id")) { runCatching { alts = r.get("/trips/${w.o("trip")!!.s("id")}/items/${i.s("id")}/alternatives").a("alternatives") } }
     Sheet(l.s("name"), close) {
@@ -402,9 +406,11 @@ fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("
         Plain("Barcode controleren", Modifier.fillMaxWidth()) {
             GmsBarcodeScanning.getClient(c).startScan().addOnSuccessListener { b -> run {
                 val hit = try { r.list("/products/barcode/${Uri.encode(b.rawValue ?: "")}") } catch (e: ApiError) { if (e.code == 404) emptyList() else throw e }
-                Toast.makeText(c, when { hit.any { it.s("id") == l.s("product_id") } -> "Klopt: dit is de juiste verpakking."; hit.isEmpty() -> "Deze barcode is nog niet bekend. Controleer naam en inhoud zelf."; else -> "Let op: dit is ${hit[0].s("name")}." }, Toast.LENGTH_LONG).show()
+                other = hit.firstOrNull()?.takeIf { hit.none { x -> x.s("id") == l.s("product_id") } }
+                if (other == null) Toast.makeText(c, if (hit.isEmpty()) "Deze barcode is nog niet bekend. Controleer naam en inhoud zelf." else "Klopt: dit is de juiste verpakking.", Toast.LENGTH_LONG).show()
             } }.addOnFailureListener { Toast.makeText(c, "Scannen lukt hier niet. Controleer naam en inhoud zelf.", Toast.LENGTH_LONG).show() }
         }
+        other?.let { o -> Notice("Let op: je hebt ${o.s("name")} in de hand, niet ${l.s("name")}.", "Deze nemen en opnieuw rekenen") { run { r.act("${l.s("name")} vervangen", "vervangen", i.s("id"), obj("product_id" to o.s("id"))); close() } } }
         Plain("Uitverkocht", Modifier.fillMaxWidth()) { run { r.act("${l.s("name")} uitverkocht", "uitverkocht", i.s("id")); if (alts.isEmpty()) close() } }
         Text("Vervangen door", fontWeight = FontWeight.SemiBold)
         if (alts.isEmpty()) Soft("Geen veilig alternatief met bekende prijs.")

@@ -166,7 +166,7 @@ class Repo(private val c: Context) {
     suspend fun poll() {
         val me = get("/me")
         prefs.edit { putBoolean("notify", me.b("notify")) }
-        if (me.b("notify")) list("/notifications").forEach { Notify.show(c, it.s("id").hashCode(), it.s("title"), it.s("body")) }
+        if (me.b("notify")) list("/notifications").filter { !it.s("title").startsWith("Begin met koken") }.forEach { Notify.show(c, it.s("id").hashCode(), it.s("title"), it.s("body")) }
     }
 
     // ---------- Eigen updates (F118) ----------

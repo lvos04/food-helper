@@ -723,11 +723,24 @@ async fn week(State(app): S, u: User) -> J {
         }
     }
     let tips = jobs::stock_tips(&app, u.hh, now).await?;
+    let nutrition = plan.as_ref().and_then(|p| p.chosen()).map(|c| nutrition(&w, c)).unwrap_or_default();
     Ok(Json(json!({
-        "today": day, "now": now, "next_shop": shop, "plan_at": plan_moment(&s, shop), "plan": plan, "proposal": proposal, "trip": trip, "cooked": cooked, "recipes": recipes, "substitutes": subs,
+        "nutrition": nutrition, "today": day, "now": now, "next_shop": shop, "plan_at": plan_moment(&s, shop), "plan": plan, "proposal": proposal, "trip": trip, "cooked": cooked, "recipes": recipes, "substitutes": subs,
         "month": month_budget(&app, u.hh, &s, day).await?, "stock_tips": tips, "confirmed": s.hard_rules_confirmed, "budget_cents": s.budget_cents, "settings_version": sv, "cursor": cursor,
         "eaters": w.eaters.iter().map(|e| json!({"id": e.id, "name": e.name})).collect::<Vec<_>>(), "stores": w.stores,
     })))
+}
+/// F037: gemiddelde per avondmaaltijd naast het eigen doel. Bron: schatting per ingrediënt; ontbreekt er één waarde, dan is de uitkomst onbekend.
+pub fn nutrition(w: &planner::World, c: &planner::StorePlan) -> Vec<Value> {
+    w.eaters.iter().filter(|e| e.kcal_goal.is_some() || e.protein_goal.is_some() || e.veg_goal_g.is_some()).map(|e| {
+        let meals: Vec<(Value, i64)> = c.dinners.iter().filter_map(|d| {
+            let s = d.shares.iter().find(|s| s.eater == Some(e.id))?;
+            Some((recipe_view(w, w.recipe(&d.recipe_id)?, None)["per_portion"].clone(), s.pct as i64))
+        }).collect();
+        let avg = |k: &str| -> Option<i64> { if meals.is_empty() { return None; } let t = meals.iter().map(|(v, pct)| v[k].as_i64().map(|x| x * pct / 100)).sum::<Option<i64>>()?; Some(t / meals.len() as i64) };
+        json!({"name": e.name, "meals": meals.len(), "source": "schatting per ingrediënt",
+            "kcal": {"goal": e.kcal_goal, "planned": avg("kcal")}, "protein_g": {"goal": e.protein_goal, "planned": avg("protein_g")}, "vegetables_g": {"goal": e.veg_goal_g, "planned": avg("vegetables_g")}})
+    }).collect()
 }
 #[derive(Deserialize, Default)]
 struct PlanReq {
@@ -845,6 +858,22 @@ async fn swap(State(app): S, u: User, Json(b): Json<Swap>) -> J {
     .await?;
     Ok(Json(json!(n)))
 }
+/// F098: de ene aanbevolen oplossing toepassen, precies zoals getoond.
+async fn fix(state: S, u: User) -> J {
+    let p = my_plan(&state.0, &u).await?;
+    let x = p.chosen().and_then(|c| c.shortage.clone()).ok_or_else(|| ApiError::new(409, "geen_oplossing", "Er is nu geen oplossing nodig."))?;
+    if let Some((date, id)) = x.swap {
+        return swap(state, u, Json(Swap { date, recipe_id: Some(id) })).await;
+    }
+    let id = x.drop_favourite.ok_or_else(|| ApiError::new(409, "geen_oplossing", "Er is geen oplossing gevonden. Verhoog het bedrag of sla een dag over."))?;
+    let mut c = state.0.db.acquire().await?;
+    let mut f: Favourite = db::docs(&mut *c, u.hh, "favoriet").await?.into_iter().find(|f: &Favourite| f.id == id).ok_or_else(|| not_found("Vast product"))?;
+    f.skip_until = Some(p.shop_date + Days::new(1));
+    db::put_doc(&mut c, u.hh, "favoriet", id, &f, None).await?;
+    drop(c);
+    let n = reprice(&state.0, u.hh, &p, Utc::now(), "oplossing toegepast", |_, _| Ok(())).await?;
+    Ok(Json(json!(n)))
+}
 #[derive(Deserialize)]
 struct Move {
     from: NaiveDate,
@@ -939,7 +968,8 @@ pub fn recipe_view(w: &planner::World, r: &Recipe, d: Option<&planner::Dinner>) 
         }
         Some(t / r.servings.max(1) as i64)
     };
-    let veg: i64 = r.ingredients.iter().filter_map(|a| { let i = w.ing(&a.slug); (i.category == "groente").then(|| if i.unit == Unit::Piece { a.qty / 1000 * i.g_per_piece.unwrap_or(0) } else { a.qty / 1000 }) }).sum::<i64>() / r.servings.max(1) as i64;
+    // Eén onbekend stukgewicht maakt het totaal onbekend, nooit nul. F037
+    let veg: Option<i64> = r.ingredients.iter().filter(|a| w.ing(&a.slug).category == "groente").map(|a| { let i = w.ing(&a.slug); if i.unit == Unit::Piece { i.g_per_piece.map(|g| a.qty * g / 1000) } else { Some(a.qty / 1000) } }).sum::<Option<i64>>().map(|t| t / r.servings.max(1) as i64);
     json!({"id": r.id, "name": r.name, "cuisine": r.cuisine, "spice": r.spice, "kind": r.kind, "prep_minutes": r.prep_minutes(), "total_minutes": r.total_minutes(), "prep_ahead": r.prep_ahead, "tools": r.tools, "note": r.note, "servings": r.servings,
         "variants": r.variants.iter().map(|v| json!({"id": v.id, "name": v.name})).collect::<Vec<_>>(),
         "ingredients": am.iter().map(|a| { let i = w.ing(&a.slug); json!({"slug": a.slug, "name": i.name, "qty": a.qty, "text": fmt_qty(a.qty, i.unit), "allergens": i.allergens}) }).collect::<Vec<_>>(),
@@ -1681,6 +1711,7 @@ pub fn router(app: App) -> Router {
         .route("/plan/lock", post(lock))
         .route("/plan/options", get(swap_list))
         .route("/plan/swap", post(swap))
+        .route("/plan/fix", post(fix))
         .route("/plan/move", post(move_day))
         .route("/plan/store", post(choose_store))
         .route("/plan/compare", get(compare))

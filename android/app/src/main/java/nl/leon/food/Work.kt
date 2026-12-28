@@ -140,6 +140,7 @@ class TodayWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_dish, d?.s("name") ?: "Geen gerecht gepland")
             v.setTextViewText(R.id.w_low, if (low.isEmpty()) "" else "Bijna op: " + low.joinToString(", "))
             v.setOnClickPendingIntent(R.id.w, Notify.open(c, "vandaag"))
+            v.setOnClickPendingIntent(R.id.w_low, Notify.open(c, "voorraad"))
             m.updateAppWidget(ids, v)
         }
     }

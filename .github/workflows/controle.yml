@@ -35,9 +35,9 @@ jobs:
       - name: Rekentests en bouwen
         working-directory: android
         run: |
-          gradle --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
+          gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
           mkdir -p uit && cp app/build/outputs/apk/debug/app-debug.apk uit/v1.apk
-          LFM_VERSION_CODE=2 gradle --no-daemon assembleDebug
+          LFM_VERSION_CODE=2 gradle assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk uit/v2.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk uit/test.apk
           cp app/build/outputs/apk/release/app-release-unsigned.apk uit/ongetekend.apk

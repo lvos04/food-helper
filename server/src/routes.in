@@ -29,6 +29,7 @@
     ("POST", "/plan/lock", "Gerecht vastzetten", true),
     ("GET", "/plan/options", "Ruilopties", true),
     ("POST", "/plan/swap", "Ander gerecht", true),
+    ("POST", "/plan/fix", "Aanbevolen oplossing toepassen", false),
     ("POST", "/plan/move", "Gerecht verplaatsen", true),
     ("POST", "/plan/store", "Winkel kiezen", true),
     ("GET", "/plan/compare", "Zelfde lijst bij alle winkels", true),

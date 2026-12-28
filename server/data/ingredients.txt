@@ -51,11 +51,11 @@ kokosmelk | Kokosmelk | ml | | kast | Wereldkeuken | | vegan | 170 | 2 | | kokos
 currypasta | Rode currypasta | g | | kast | Wereldkeuken | schaal | fish | 120 | 3 | | (rode curry|red curry).{0,8}(pasta|paste) |
 sojasaus | Sojasaus | ml | | kast | Wereldkeuken | soja,gluten | vegan | 60 | 8 | | ^(ah |jumbo |kikkoman ).{0,10}(sojasaus|ketjap)( \d+ ?ml)?$ |
 olie | Olie | ml | | kast | Olie & kruiden | | vegan | 820 | 0 | | ^(ah |jumbo )(milde |zonnebloem|extra vierge )?(olijf)?olie( \d+ ?(ml|l))?$ |
-bouillon | Groentebouillonblokjes | piece | 10 | kast | Olie & kruiden | selderij | vegan | | | | groentebouillon.{0,12}|bouillonblok.{0,8}groente | vloeibaar|poeder|pot
-italiaanse-kruiden | Italiaanse kruiden | g | | kast | Olie & kruiden | | vegan | | | | italiaanse kruiden|kruiden italiaans |
-kerrie | Kerriepoeder | g | | kast | Olie & kruiden | mosterd | vegan | | | | kerrie(poeder)?( mild)?( \d+ ?g)?$ | saus
-chilipoeder | Chilipoeder | g | | kast | Olie & kruiden | | vegan | | | | chili ?poeder |
-komijn | Gemalen komijn | g | | kast | Olie & kruiden | | vegan | | | | komijn.{0,10}(gemalen)?|gemalen komijn | kaas|zaad
+bouillon | Groentebouillonblokjes | piece | 10 | kast | Olie & kruiden | selderij | vegan | 230 | 10 | | groentebouillon.{0,12}|bouillonblok.{0,8}groente | vloeibaar|poeder|pot
+italiaanse-kruiden | Italiaanse kruiden | g | | kast | Olie & kruiden | | vegan | 270 | 10 | | italiaanse kruiden|kruiden italiaans |
+kerrie | Kerriepoeder | g | | kast | Olie & kruiden | mosterd | vegan | 325 | 14 | | kerrie(poeder)?( mild)?( \d+ ?g)?$ | saus
+chilipoeder | Chilipoeder | g | | kast | Olie & kruiden | | vegan | 280 | 13 | | chili ?poeder |
+komijn | Gemalen komijn | g | | kast | Olie & kruiden | | vegan | 375 | 18 | | komijn.{0,10}(gemalen)?|gemalen komijn | kaas|zaad
 pindakaas | Pindakaas | g | | kast | Ontbijt | pinda | vegan | 630 | 22 | | ^(ah |jumbo |calv[eé] )pindakaas( naturel)?( \d+ ?g)?$ |
 chips | Chips | g | | snacks | Snacks | | vegan | 540 | 6 | | (ribbel)?chips (naturel|paprika)( \d+ ?g)?$ | nacho|stapel|x|linzen
 noten | Gemengde noten | g | | snacks | Snacks | noten,pinda | vegan | 600 | 20 | | ^(ah |jumbo )(ongezouten )?(gemengde noten|notenmix)( \d+ ?g)?$ |

@@ -133,7 +133,7 @@ async function swapView(date) {
 function recipeView(r, d) {
   if (!r) return toast("Dit recept is niet beschikbaar.");
   const n = r.per_portion;
-  open(r.name, h("p", { class: "muted" }, `${r.total_minutes} min · ${r.servings} personen` + (n.kcal ? ` · per portie ongeveer ${n.kcal} kcal, ${n.protein_g} g eiwit, ${n.vegetables_g} g groente (schatting)` : "")), r.note && h("p", {}, r.note),
+  open(r.name, h("p", { class: "muted" }, `${r.total_minutes} min · ${r.servings} personen` + (n.kcal ? ` · per portie ongeveer ${n.kcal} kcal, ${n.protein_g} g eiwit, ${n.vegetables_g ?? "onbekend aantal"} g groente (schatting)` : "")), r.note && h("p", {}, r.note),
     h("h3", {}, "Nodig"), h("ul", {}, r.ingredients.map(i => h("li", {}, `${i.text} ${i.name.toLowerCase()}`, i.allergens.length ? h("span", { class: "muted small" }, ` (${i.allergens.join(", ")})`) : null))), h("h3", {}, "Stappen"), h("ol", {}, r.steps.map(s => h("li", {}, s.text, " ", tag(s.minutes + " min")))),
     h("div", { class: "row" }, btn("Eenvoudiger", async () => { const v = await post("/recipes/simplify", { recipe_id: r.id }); open(r.name + ", eenvoudiger", h("ol", {}, v.steps.map(s => h("li", {}, s)))); }), btn("Aanpassen", () => adaptView(r)), btn("Er gaat iets mis", () => helpView(r))));
 }
@@ -149,7 +149,8 @@ async function week() {
     p.demo && h("p", { class: "warn" }, "Voorbeeld: de dieetregels zijn nog niet bevestigd."),
     w.proposal && w.proposal !== p.id && h("p", { class: "warn" }, "Er is een nieuw voorstel. ", btn("Bekijken", () => proposal(w.proposal), "s")),
     card(null, h("div", { class: "row top" }, h("div", { class: "grow" }, h("p", { class: "big" }, c.store_name + " · ", h("span", { class: "price" }, eur(c.checkout_cents))), h("p", {}, p.advice.reason), p.advice.second_stop && h("p", {}, p.advice.second_stop), warn.map(x => h("p", { class: "warn small" }, x)),
-      c.shortage && h("p", { class: "warn" }, `Je komt ${eur(c.shortage.cents)} tekort. ${c.shortage.solution || ""}`)),
+      c.shortage && h("p", { class: "warn" }, `Je komt ${eur(c.shortage.cents)} tekort. ${c.shortage.solution || "Verhoog het bedrag of sla een dag over."}`), c.shortage && c.shortage.solution && btn("Dit toepassen", async () => { await post("/plan/fix"); toast("Toegepast."); route(); }, "p")),
+    w.nutrition.length > 0 && card("Voedingsdoelen", w.nutrition.map(n => h("p", {}, h("strong", {}, n.name), ": ", [["kcal", "kcal"], ["protein_g", "g eiwit"], ["vegetables_g", "g groente"]].filter(k => n[k[0]].goal != null).map(k => `${n[k[0]].planned ?? "onbekend"} van ${n[k[0]].goal} ${k[1]}`).join(", "))), h("p", { class: "muted small" }, "Gemiddeld per avondmaaltijd, geschat per ingrediënt.")),
       h("div", { class: "row" }, btn("Waarom deze winkel?", compare), btn("Delen", async () => { const { text } = await get("/plan/share"); open("Week delen", h("pre", { style: "white-space:pre-wrap" }, text), btn("Kopiëren", () => copy(text), "p")); }))),
       w.month && h("p", { class: "muted small" }, `Maandbudget: nog ${eur(w.month.left_cents)}` + (w.month.per_shop_day_cents != null ? `, ongeveer ${eur(w.month.per_shop_day_cents)} per winkeldag.` : "."))),
     card("Gerechten", c.dinners.map(d => h("div", { class: "item wrap" }, h("div", { class: "grow" }, h("div", { class: "muted small" }, nl(d.date)), h("strong", {}, d.name), " ", d.locked && tag("Vast"), " ", d.from_stock && tag("Uit voorraad"), h("div", { class: "muted small" }, `${d.minutes} min · ${eur(d.cost_per_portion)} per portie` + (d.lunchbox ? ` · ${d.lunchbox} lunchportie(s)` : "") + (d.freeze ? ` · ${d.freeze} voor de vriezer` : ""))),

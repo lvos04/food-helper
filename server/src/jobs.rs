@@ -58,28 +58,45 @@ fn local(s: &Settings, d: NaiveDate, hm: &str) -> Option<DateTime<Utc>> {
     tz(s).from_local_datetime(&d.and_time(t)).earliest().map(|x| x.with_timezone(&Utc))
 }
 
+/// Wat een dag eerder uit de vriezer moet: een ingevroren portie, of vlees, vis en vega dat alleen in de vriezer ligt.
+fn thaw(w: &planner::World, d: &planner::Dinner) -> Option<String> {
+    let frozen = |g: &str| { let l: Vec<&Lot> = w.lots.iter().filter(|l| l.group == g && l.qty > 0).collect(); !l.is_empty() && l.iter().all(|l| l.location == "vriezer") };
+    if d.from_stock {
+        return w.lots.iter().any(|l| l.location == "vriezer" && l.qty > 0 && (l.group == format!("portie:{}", d.recipe_id) || l.name.contains(&d.name))).then(|| "Haal de ingevroren porties uit de vriezer en laat ze in de koelkast ontdooien.".into());
+    }
+    let names: Vec<String> = w.recipe(&d.recipe_id)?.ingredients.iter().map(|a| w.ing(&a.slug)).filter(|i| ["vlees", "vis", "vega"].contains(&i.category.as_str()) && frozen(&i.slug)).map(|i| i.name.to_lowercase()).collect();
+    (!names.is_empty()).then(|| format!("Haal {} uit de vriezer en laat het in de koelkast ontdooien.", names.join(" en ")))
+}
+
 /// F080 en aanvullende eis: vooraf ontdooien en 'nu beginnen met koken'.
 async fn reminders(app: &App, hh: Uuid, s: &Settings, now: DateTime<Utc>) -> Res<()> {
     let day = today(s, now);
     let Some(p) = current_plan(app, hh, day).await?.filter(|p| !p.demo) else { return Ok(()) };
     let Some(c) = p.chosen() else { return Ok(()) };
     let w = db::world(&app.db, hh, now, p.shop_date).await?;
+    let mut keep: Vec<String> = vec![];
     for d in c.dinners.iter().filter(|d| d.date == day || d.date == day + Days::new(1)) {
         let start = d.shares.iter().filter_map(|x| x.start_cooking.clone()).min();
         if d.date == day {
             if let Some(at) = start.as_ref().and_then(|t| local(s, day, t)) {
                 if at > now - Duration::minutes(30) {
-                    notify(app, hh, &format!("koken:{}", d.date), &format!("Begin met koken: {}", d.name), &format!("{} minuten.", d.minutes), at).await?;
+                    keep.push(format!("koken:{}:{}:{}", d.date, d.recipe_id, start.as_deref().unwrap_or("")));
+                    notify(app, hh, keep.last().unwrap(), &format!("Begin met koken: {}", d.name), &format!("{} minuten.", d.minutes), at).await?;
                 }
             }
         }
-        if let Some(x) = w.recipe(&d.recipe_id).and_then(|r| r.prep_ahead.clone()) {
+        let ahead = w.recipe(&d.recipe_id).and_then(|r| r.prep_ahead.clone()).or_else(|| thaw(&w, d));
+        if let Some(x) = ahead {
             let at = local(s, d.date - Days::new(1), "20:00").unwrap_or(now);
             if at <= now + Duration::hours(24) && at > now - Duration::hours(12) {
-                notify(app, hh, &format!("vooraf:{}", d.date), &format!("Voor {}: {}", planner::nl_date(d.date), d.name), x.trim_start_matches("vooraf:"), schedule::after_quiet(s, at)).await?;
+                keep.push(format!("vooraf:{}:{}", d.date, d.recipe_id));
+                notify(app, hh, keep.last().unwrap(), &format!("Voor {}: {}", planner::nl_date(d.date), d.name), x.trim_start_matches("vooraf:"), schedule::after_quiet(s, at)).await?;
             }
         }
     }
+    // Is het gerecht verplaatst of gewisseld, dan vervalt de oude herinnering.
+    sqlx::query("delete from notifications where household_id=$1 and delivered_at is null and due_at > $2 and (dedupe like 'koken:%' or dedupe like 'vooraf:%') and not dedupe = any($3)")
+        .bind(hh).bind(now).bind(&keep).execute(&app.db).await?;
     Ok(())
 }
 

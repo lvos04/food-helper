@@ -1,0 +1,121 @@
+F001|S|Vrije dagen aanvinken en het vaste weekschema automatisch herhalen|Vink woensdag uit. Volgende week keert het basisschema terug, tenzij ‘wekelijks’ gekozen is.
+F002|S|Per dag aangeven wie mee-eet, inclusief gasten en halve porties|Twee volwassenen plus een halve portie schalen een recept voor twee met factor 1,25.
+F003|S|Een drukke avond markeren voor een snel gerecht|Markeer dinsdag als druk met grens 20 min. Een gerecht van 25 min valt af.
+F004|S|Uit eten of weg? Verplaats gerechten en gebruik eerst wat al gekocht is|Schrap dinsdag na aankoop. De gekochte groenten blijven beschikbaar voor woensdag.
+F005|S|Eén gerecht vastzetten en alleen de rest opnieuw laten berekenen|Vergrendel vrijdag en herbereken. Recept, datum en porties op vrijdag blijven gelijk.
+F006|P|Agenda alleen voor beschikbaarheid uitlezen met toestemming|Importeer alleen bezette tijdvakken. Intrekken stopt ophalen en wist de tijdelijke kopie.
+F007|P|Wisseldiensten en terugkerende weken A en B ondersteunen|Kies een maandag als begin van week A. Ook over de jaargrens wisselen A en B juist.
+F008|P|Vakantiestand met een kleine lijst voor thuiskomst|Tijdens vakantie ontstaan geen lijsten. Eén terugkomstlijst verschijnt op de ingestelde dag.
+F009|P|Iedereen apart laten eten als jullie op verschillende tijden thuis zijn|Bij 18.00 en 20.00 uur krijgen beide eters een eigen portie en bereidingstijd.
+F010|S|Avondeten met volledige recepten|Elke avond heeft een schaalbaar recept met ingrediënten, tijden en stappen.
+F011|S|Snacks, drinken en vaste boodschappen|Een vaste drank en een gekozen snack staan ook zonder recept op de lijst en in de prijs.
+F012|P|Ontbijt en lunch voor thuis|Schakel ontbijt voor één eter in. Alleen diens porties verhogen de hoeveelheden.
+F013|P|Lunchpakket voor op het werk met restjes van de avond ervoor|Reserveer één extra avondportie voor lunch. Die kan niet opnieuw worden ingezet.
+F014|P|Fruit, tussendoortjes en toetjes|Kies drie fruitmomenten en twee toetjes. Controleer vijf porties in de week.
+F015|P|Koffie, thee en voorraadkastproducten automatisch aanvullen|Bij één pak koffie en een minimum van twee verschijnt het ingestelde aanvuladvies.
+F016|P|Huishoudelijke artikelen zoals toiletpapier en wasmiddel|Waspoeder telt mee in het mandje en blijft buiten de voedingsberekening.
+F017|P|Verzorgingsproducten en dierenbenodigdheden|Voeg tandpasta en dierenvoer toe. Beide volgen hun eigen herhaaltermijn.
+F018|P|Eenmalige lijsten voor visite, barbecue of feestdagen|Een barbecue voor zes verhoogt alleen deze week de lijst, ook na herplanning.
+F019|S|Favorieten per persoon en gedeelde favorieten opslaan|Dezelfde gedeelde regel op twee telefoons leidt tot één behoefte, twee eigen porties blijven twee.
+F020|S|Product zoeken, barcode scannen of zelf invoeren|Zoeken en scannen leveren hetzelfde product op. Onbekende code opent handmatige invoer.
+F021|S|Per product kiezen uit altijd meenemen, bijna op, alleen in de aanbieding of af en toe|Test elke stand met en zonder korting en voorraad. ‘Af en toe’ respecteert de ingestelde pauze.
+F022|S|Eigen merk, smaak, formaat en toegestane vervangers vastleggen|Sta alleen naturel 150 g toe. Een goedkope paprikavariant of grotere zak wordt geweigerd.
+F023|S|Per favoriet een maximumprijs per stuk, kilo of liter instellen|Een zak van 200 g voor €2,10 overschrijdt de grens van €10 per kilo.
+F024|S|Aantal per week en maximumvoorraad kiezen, ook bij 1+1 gratis|Met één op voorraad en een maximum van twee is twee extra kopen uitgesloten.
+F025|S|Eén snack uit een groep kiezen, bijvoorbeeld paprika- of naturelchips|Kies één van drie smaken. De lijst bevat precies één toegestane optie.
+F026|S|Vaste favorieten laten meetellen bij de keuze van de goedkoopste winkel|Een duurdere maaltijdmand wint als de verplichte snacks het totaal goedkoper maken.
+F027|S|Dubbele aankopen voorkomen als een snack ook in een recept zit|Tel twee aparte porties op en rond pas daarna af. Een gedeelde portie telt één keer.
+F028|P|Favorieten rouleren zodat jullie niet steeds hetzelfde krijgen|Bij drie gelijkwaardige favorieten krijgt de minst recent gekochte voorrang.
+F029|P|Een verrassingssnack binnen een apart bedrag toestaan|Met €1,50 resterend komt een verrassing van €1,60 niet op de lijst.
+F030|P|Een product tijdelijk overslaan zonder het als favoriet te verwijderen|Sla één week over. De oorspronkelijke regel wordt daarna vanzelf actief.
+F031|P|Melding als een favoriete aanbieding echt goedkoper is dan normaal|Een doorgestreepte prijs zonder lagere prijs per eenheid leidt niet tot een melding.
+F032|S|Allergieën, dieetregels en dingen die je niet lust apart vastleggen|Een harde uitsluiting blijft gelden na een positieve beoordeling van hetzelfde ingrediënt.
+F033|S|Bij onbekende allergenen een product blokkeren en het etiket laten controleren|Ontbrekende informatie over een relevant allergeen sluit het artikel uit, ook bij vervanging.
+F034|P|Kiezen tussen één gezamenlijk gerecht en een variant per persoon|Maak één basis en twee varianten. Tel de gedeelde basis één keer in de juiste hoeveelheid.
+F035|S|Gerechten beoordelen met lekker, prima of nooit meer|‘Nooit meer’ sluit het gerecht uit voor die eter totdat de keuze wordt teruggedraaid.
+F036|S|Favoriete keukens en gewenste pittigheid onthouden|Bij twee gelijke opties wint de gewenste keuken binnen de ingestelde pittigheid.
+F037|P|Doelen voor groente, eiwit, calorieën of andere voedingswaarden|Toon per portie de bron en onbekende waarden als onbekend, nooit als nul.
+F038|P|Aantal vegetarische, vis- en vleesdagen per week kiezen|Vraag twee vegetarische dagen. Bij slechts één geldige dag meldt de app het tekort.
+F039|P|Beoordeling per ingrediënt, bijvoorbeeld wel tomatensaus maar geen rauwe tomaat|Een verbod op rauwe tomaat laat toegestane saus toe. Een allergie heeft altijd voorrang.
+F040|P|Nieuwe gerechten in kleine stappen introduceren|Met maximaal één nieuw gerecht staan er geen twee onbekende recepten in dezelfde week.
+F041|S|Per winkel een eigen voordelig menu berekenen en de volledige mand vergelijken|Bereken per filiaal een eigen haalbaar menu met dezelfde porties en verplichte artikelen.
+F042|S|Ook dezelfde lijst naast elkaar tonen voor een eerlijke prijsvergelijking|Bevries de referentielijst. Markeer een ontbrekende regel en toon geen valse winnaar.
+F043|S|Alleen acties gebruiken die geldig zijn op de echte aankoopdag en bij het filiaal|Een actie vanaf maandag verlaagt de kassaprijs op zondag niet.
+F044|S|Hele verpakkingen, statiegeld, klantenkaarten en actielimieten meerekenen|Test een krat met statiegeld, kaartvereiste en actielimiet. Splits de posten zichtbaar uit.
+F045|S|Combinatiekortingen en tweede halve prijs alleen tellen bij passende aantallen|Drie stuks à €2 bij tweede halve prijs kosten €5. Geen stapeling op hetzelfde paar.
+F046|S|Tonen welke winkelprijzen ontbreken, geschat of verouderd zijn|Verwijder de prijs van een verplicht artikel. Toon onvolledig en de laatste broncontrole.
+F047|S|Bij een ontbrekend product een toegestaan alternatief of een ander gerecht kiezen|Vervang een ontbrekende groente en herbereken verpakking én receptprijs.
+F048|P|Zondag en maandag vergelijken als de komende acties bekend zijn|Toon voor beide dagen aparte totalen. Zonder nieuwe folder blijft maandag onzeker.
+F049|P|Reiskosten, reistijd, parkeren en openingstijden meenemen|Een gesloten filiaal valt af. €4 voordeel minus €5 extra reiskosten levert geen tweede stop op.
+F050|P|Persoonlijke aanbiedingen via handmatige selectie of screenshot toevoegen|Een privéactie geldt alleen na bevestiging voor het juiste profiel en de juiste periode.
+F051|P|Bezorging en afhalen inclusief kosten en minimumbedrag vergelijken|Een mand onder de bestelgrens valt af. Tel toeslag en afhaalkosten per scenario.
+F052|P|Prijsverloop tonen en aanbiedingen vergelijken met normale prijzen|Vergelijk de prijs per eenheid met de mediaan van beschikbare reguliere prijzen over 28 dagen.
+F053|S|Eerst geld reserveren voor noodzakelijke producten en verplichte favorieten|Reserveer bij €50 budget eerst €12 vaste lasten. Voor het menu resteert €38.
+F054|S|Per categorie laten zien waar het budget aan opgaat|De som van alle rubrieken plus apart geboekte kosten sluit aan op het kassabedrag.
+F055|S|Zowel het kassabedrag als de kosten per gegeten portie tonen|Van 1 kg à €4 kost 250 g verbruik €1. Aan de kassa blijft dit €4.
+F056|S|Exact tekort en één concrete oplossing tonen als het bedrag onhaalbaar is|Bij €43 versus €40 verschijnt €3 tekort met een geldige ruil of expliciet geen oplossing.
+F057|P|Maandbudget met resterend bedrag per week|Een aankoop op 31 januari verlaagt alleen januari. Toon het bedrag voor resterende koopdagen.
+F058|P|Extra voorraad inkopen uit een apart aanbiedingenbudget|Een extra houdbaar pak belast het voorraadpotje en komt één keer op de kassabon.
+F059|P|Kassabon vergelijken met de voorspelling en verschillen verklaren|Toon bij een gemiste korting per bonregel het verwachte en betaalde bedrag en het verschil.
+F060|P|Werkelijke besparing meten tegenover dezelfde mand in de vaste winkel|Gebruik gelijke hoeveelheden, dag en voorwaarden. Een ontbrekende referentie verhindert een claim.
+F061|S|Knoppen voor op, bijna op en nog genoeg|‘Op’ zet beschikbaar op nul. ‘Bijna op’ activeert alleen een passende aanvulregel.
+F062|S|Alleen werkelijk gekochte artikelen aan de voorraad toevoegen|Van drie geplande artikelen worden er twee bevestigd. Alleen die twee komen in voorraad.
+F063|S|Ingrediënten over meerdere gerechten verdelen en restverpakkingen benutten|Twee recepten van 300 en 200 g delen één verpakking van 500 g.
+F064|S|Onderscheid maken tussen geplande, gekochte en verbruikte hoeveelheden|Plan, koop en verbruik 200 g uit 500 g. De resterende voorraad is 300 g.
+F065|S|Onzekere voorraad apart tonen en één snelle controle aanbieden|Een onzekere fles staat apart en verlaagt de lijst pas na bevestiging.
+F066|P|Koelkast, vriezer en voorraadkast apart beheren|Verplaats één bakje naar de vriezer. Het totaal in huis verandert niet.
+F067|P|Houdbaarheidsdatum vastleggen en producten op tijd inplannen|Kies bij gelijke producten eerst de partij met de vroegste bruikbare datum.
+F068|P|Verbruik van snacks en basisartikelen leren uit aankopen|Geef na herhaalaankopen een verbruiksvoorstel. Een correctie overschrijft de schatting.
+F069|P|Kassabon of digitale bon inlezen met controle van onzekere regels|Importeer dezelfde bon tweemaal. Boek één keer en leg onduidelijke regels ter controle voor.
+F070|P|Met een foto producten in de kast laten voorstellen|Een foto levert voorstellen. Een afgewezen herkenning wijzigt geen voorraad.
+F071|S|Eenvoudige recepten met precieze hoeveelheden en stappen in de juiste volgorde|Een beginner kan het gerecht uitvoeren zonder verborgen hoeveelheden of ontbrekende stappen.
+F072|S|Voorbereiding en totale tijd tonen, inclusief voorverwarmen|Tien minuten voorbereiding en twintig minuten achtereenvolgens garen geven dertig minuten.
+F073|S|Android-kookstand met grote knoppen, scherm aan en meerdere timers|Start twee timers, draai het scherm en hervat. Beide eindtijden blijven behouden.
+F074|S|Per stap de benodigde hoeveelheid opnieuw tonen|Bij dubbele porties verdubbelt 50 g per stap tot 100 g, ook offline.
+F075|S|Noodgerecht uit voorraad als je geen zin of tijd hebt|Met één tik verschijnt een passend gerecht uit bevestigde voorraad of een tekortlijst.
+F076|S|Ongebruikte ingrediënten eerst verwerken in een ander gerecht|Een open verpakking krijgt voorrang als alle harde voorwaarden gelijk blijven.
+F077|P|Twee avonden tegelijk koken en porties invriezen|Verdubbel de bereiding en registreer twee ingevroren porties zonder extra koopregel.
+F078|P|Eigen recepten via tekst, foto of link toevoegen|Importeer elk formaat. Onbekende hoeveelheden blokkeren opname tot controle.
+F079|P|Spraakbediening tijdens het koken|‘Volgende stap’ werkt één keer. Bij geweigerde microfoon blijven knoppen bruikbaar.
+F080|P|Op tijd herinneren aan voorbereiding zoals ontdooien|Bij verplaatsen van een gerecht vervalt de oude melding en ontstaat één nieuwe.
+F081|S|Zelfstandige Android-app voor de beheerder en optioneel een tweede gebruiker|Installeer op een schone telefoon. de beheerder kan direct starten en de huisgenoot later uitnodigen.
+F082|S|Eén overzicht met winkel, verwachte totaalprijs, menu en boodschappenlijst|Vanaf het beginscherm zijn winkel, totaal, datums, maaltijd en lijst direct bereikbaar.
+F083|S|Lijst en recepten offline beschikbaar, wijzigingen later synchroniseren|In vliegtuigstand werken lijst en recepten na herstart. Verbinden verwerkt wijzigingen één keer.
+F084|S|Gedeelde lijst met afvinken, ongedaan maken en dubbele aankopen voorkomen|Twee telefoons vinken hetzelfde artikel af. Eén aankoop blijft staan en kan worden hersteld.
+F085|S|Producten per afdeling met aantal, verpakking, prijs en actievoorwaarden|Een regel toont bijvoorbeeld twee pakken van 500 g met prijs, afdeling en actie-eis.
+F086|S|In de winkel op “uitverkocht” tikken voor een passend alternatief|Tik op uitverkocht. Toon alleen toegestane alternatieven, prijsverschil en gevolgen.
+F087|S|Na vertrek de lijst vastzetten zodat een nieuwe berekening niets stil wijzigt|Na vertrek verandert een prijsupdate de gekozen lijst pas na expliciete overname.
+F088|S|Losse boodschappen toevoegen via tekst en meteen laten meetellen|Voeg melk toe. De lijst combineert identieke behoefte en toont de bijgewerkte som.
+F089|P|Eigen looproute per filiaal onthouden|Bewaar twee afdelingsvolgordes. Selectie van een ander filiaal herstelt de juiste route.
+F090|P|Startschermwidget voor vandaag en bijna-op-producten|De widget werkt na herstart en opent het juiste scherm voor vandaag of aanvullen.
+F091|P|Barcode scannen om de juiste verpakking te controleren|Scan een andere verpakkingsgrootte. Waarschuw vóór afvinken en bereken opnieuw.
+F092|S|Live winkelmandbedrag bijhouden tijdens het afvinken|Bij afvinken van het tweede actieartikel verandert het subtotaal. Terugdraaien herstelt het.
+F093|P|Eén knop voor navigatie naar het gekozen filiaal|Open het gekozen filiaal in de kaartapp. Zonder kaartapp kan de beheerder het adres kopiëren.
+F094|P|Boodschappen naar een ondersteunde winkelmand exporteren, zelf afrekenen|Controleer aantallen na overdracht. Toon ontbrekende regels en stop vóór betalen.
+F095|P|Webversie voor de computer en andere telefoons|Open dezelfde week op desktop en mobiel. Wijzigingen bereiken de Android-lijst.
+F096|S|de huisgenoot krijgt standaard geen meldingen, taken of goedkeuringsverzoeken|Een nieuw profiel ontvangt geen taken, herinneringen of verzoeken zonder eigen keuze.
+F097|S|Als niemand reageert gaat de planning door met de bekende voorkeuren|Laat het voorstel onbeantwoord. Een geldige week wordt automatisch beschikbaar.
+F098|S|Bij problemen één aanbevolen oplossing met een korte uitleg geven|Bij een probleem ziet de beheerder één advies met reden en een knop om het toe te passen.
+F099|S|Eén tik voor “regel iets anders” zonder opnieuw alles in te vullen|Wissel één maaltijd. Behoud eters, budget, favorieten en vergrendelde gerechten.
+F100|P|Optioneel favorieten delen of een gerecht voorstellen zonder verplichting|de huisgenoot kan een suggestie delen. Geen reactie blokkeert de volgende planning niet.
+F101|S|Stille uren en uitstel tot het volgende geschikte moment|Een melding om 23.00 uur wacht tot de ingestelde ochtend en verschijnt één keer.
+F102|P|Een kort weekoverzicht delen via de Android-deelfunctie|Deel een week via het deelmenu. De tekst bevat geen privéregels of accountgegevens.
+F103|P|Gewone taal omzetten in regels, zoals “alleen mijn favoriete chips onder twee euro”|‘Onder twee euro’ weigert exact €2. Laat de beheerder de geïnterpreteerde regel controleren.
+F104|P|Recepten aanpassen aan smaak, tijd en restjes met controle van de ingrediënten|Een sneller voorstel gebruikt de beschikbare restjes en passeert alle lokale controles.
+F105|P|Kookstappen eenvoudiger maken zonder hoeveelheden te veranderen|Vergelijk alle grammen, minuten en temperaturen met het origineel. Weiger afwijkingen.
+F106|P|Bij uitverkochte artikelen een alternatief voorstellen binnen alle harde regels|Een suggestie buiten de toegestane productgroep wordt lokaal afgewezen.
+F107|P|Een gefotografeerde folder omzetten in controleerbare aanbiedingen|Lees prijs, product, winkel en data uit. Zonder bevestiging volgt geen actieve korting.
+F108|P|Gesproken boodschappen omzetten in producten en aantallen|‘Twee pakken melk’ geeft twee pakken. Vraag bij een onduidelijke maat alleen de beheerder.
+F109|P|Voorkeuren afleiden uit feedback en eerst als voorstel tonen|Herhaalde afwijzing leidt tot een voorstel. Voorkeuren wijzigen pas na akkoord.
+F110|P|Bij twijfel een tweede model laten meekijken binnen het budget|Roep een tweede model alleen aan bij geactiveerde twijfelcontrole en voldoende budget.
+F111|P|Kosten en aantoonbare kwaliteitswinst per functie tonen|Toon per functie kosten, aantal bruikbare voorstellen en verschil met lokaal.
+F112|S|Rust-server als aparte TrueNAS-app met PostgreSQL 16|Installeer met losse opslag en PostgreSQL 16. Herstart zonder verlies of V3-diensten.
+F113|V|Integratie met het V3-portaal, universeel account en Gateway|Test aanmelden, uitloggen, beperkte rechten en terugkeer naar de lokale toegang.
+F114|S|Webbeheer voor winkels, prijsbronnen, foutmeldingen en weekplanning|Maak een prijsbron aan en start een herplanning. Een fout toont oorzaak en herstelactie.
+F115|S|Automatische back-up en geteste herstelprocedure|Herstel een back-up in een leeg testproject en vergelijk aantallen, favorieten en weekbedrag.
+F116|S|Zonder werkende AI of internet een lokaal reservemenu kunnen maken|Schakel internet en AI uit. Genereer lokaal een geldig menu met zichtbare prijspeildatum.
+F117|S|Overzicht per prijsbron met laatste succesvolle update en dekking|Na een mislukte update blijven laatste succes, fouttijd en bruikbare dekking zichtbaar.
+F118|V|Android-updates via de eigen appomgeving|Accepteer een nieuwere geldig ondertekende APK. Weiger een afwijkende ondertekenaar.
+F119|V|Koppeling met Smart Home voor een keukenoverzicht|Het keukenscherm ziet het gerecht van vandaag en kan geen huishoudinstellingen aanpassen.
+F120|V|Lokale AI via AI Studio als extra optie|Bij uitval van AI Studio gaat de lokale regelplanner verder zonder externe aanroep.
+F121|P|Meerdere strikt gescheiden huishoudens ondersteunen|Een tweede huishouden ziet geen gegevens van het eerste, ook niet via zoekresultaten of export.
