@@ -52,6 +52,28 @@ class PhoneTest {
         runBlocking { val w = r.now()!!; assertNotNull(w.o("trip")); assertTrue(w.o("recipes")!!.length() > 0) }
     }
 
+    /** F073, F074, F079: twee timers en de huidige stap overleven draaien en een nieuw proces; de knoppen blijven altijd bruikbaar. */
+    @Test fun koken() {
+        val w = runBlocking { r.now()!! }
+        val date = w.o("recipes")!!.keys().asSequence().sorted().first()
+        val x = w.o("recipes")!!.o(date)!!
+        runBlocking { r.dao.timers().forEach { r.dao.dropTimer(it.id) } }
+        ActivityScenario.launch(CookTestActivity::class.java).use { sc ->
+            sc.onActivity { it.show(date, x) }
+            see("Klaarleggen"); ui.onNodeWithText("Beginnen").performClick()
+            see("Stap 1 van")
+            repeat(2) { n -> ui.onNodeWithText("Eigen timer").performClick(); ui.onNodeWithText("Minuten").performTextInput("${20 + n}"); ui.onNodeWithText("Starten").performScrollTo().performClick(); ui.waitUntil(10_000) { runBlocking { r.dao.timers().size } == n + 1 } }
+            ui.onNodeWithText("Volgende").performClick(); see("Stap 2 van")
+            val ends = runBlocking { r.dao.timers().map { it.endsAt } }
+            sc.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            see("Stap 2 van")
+            assertEquals(ends, runBlocking { r.dao.timers().map { it.endsAt } })
+            sc.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        }
+        ActivityScenario.launch(CookTestActivity::class.java).use { sc -> sc.onActivity { it.show(date, x) }; see("Stap 2 van") }
+        runBlocking { r.dao.timers().forEach { r.dao.dropTimer(it.id) } }
+    }
+
     private fun waiting() = runBlocking { r.dao.out().filter { it.state == "wacht" } }
 
     @Test fun offlineAfvinken() {

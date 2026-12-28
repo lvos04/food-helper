@@ -15,6 +15,7 @@ adb install uit/v1.apk && adb install uit/test.apk
 [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ] && adb shell pm grant nl.leon.food android.permission.POST_NOTIFICATIONS
 proef aanmelden
 proef schermen
+proef koken
 net disable
 proef offlineAfvinken
 adb shell am force-stop nl.leon.food

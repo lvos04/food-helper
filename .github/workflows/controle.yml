@@ -37,6 +37,7 @@ jobs:
         run: |
           gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
           mkdir -p uit && cp app/build/outputs/apk/debug/app-debug.apk uit/v1.apk
+          cp -r app/schemas uit/schemas
           LFM_VERSION_CODE=2 gradle assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk uit/v2.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk uit/test.apk
