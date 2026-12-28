@@ -4,11 +4,11 @@ Voor Android 8 en nieuwer.
 
 ## Installeren
 
-1. Open op je telefoon het adres van de server en ga naar Instellingen, of gebruik het bestand `leon-food-manager-<versie>.apk` uit de release.
+1. Open op je telefoon het adres van de server en ga naar Instellingen, of gebruik het bestand `leon-food-manager.apk` uit het installatiepakket.
 2. Android vraagt of je browser apps mag installeren. Sta dat toe en kies Installeren.
 3. Maak op de computer een koppelcode via Instellingen, Telefoon koppelen. Scan hem in de app, of typ adres en code over. De code werkt één keer en tien minuten.
 
-De controlesom (SHA-256) van de APK staat naast het bestand in de release.
+De controlesom (SHA-256) van de APK staat naast het bestand in het installatiepakket.
 
 ## Bijwerken
 
