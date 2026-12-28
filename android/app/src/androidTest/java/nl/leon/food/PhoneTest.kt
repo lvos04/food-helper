@@ -91,7 +91,8 @@ class PhoneTest {
     }
 
     @Test fun naUpdateAllesBewaard() {
-        assertEquals(2, BuildConfig.VERSION_CODE)
+        // Uit het geïnstalleerde pakket lezen; een constante uit het testpakket zegt niets over de update.
+        assertEquals(2L, androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(c.packageManager.getPackageInfo(c.packageName, 0)))
         assertTrue(r.loggedIn())
         assertEquals(1, waiting().size)
         runBlocking { assertEquals("Rijst", r.dao.timers().single().label) }

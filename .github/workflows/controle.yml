@@ -82,7 +82,7 @@ jobs:
       - name: Overzicht van de schermen in het logboek
         if: always()
         run: |
-          sudo apt-get install -y -qq imagemagick >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null
           cd beelden && ls
           for s in fout licht donker groot liggend; do
             ls $s-*.png >/dev/null 2>&1 || continue
