@@ -14,7 +14,9 @@ Stand: 28 december 2026. Prijzen en menu's in deze tests zijn verzonnen.
 | Installatie met Docker Compose, map per dataset, gebruiker 568 | Docker 29 op Linux | goed |
 | Back-up uit de ene installatie herstellen in een lege tweede | Docker 29 op Linux | goed: 148 producten, 6 plannen, account en instellingen gelijk |
 | Bestaande installatie bijwerken naar de nieuwe server-image | Docker 29 op Linux | goed: account, producten, plannen en instellingen gelijk |
-| Telefoonproef: schone installatie, aanmelden, offline afvinken, update met wachtende wijziging, tweede telefoon, synchroniseren | Emulator met Android 9 en 15 | @TEL@ |
+| Telefoonproef: schone installatie, aanmelden, offline afvinken, update met wachtende wijziging, tweede telefoon, synchroniseren | Emulator met Android 9 en 15 | goed op beide, zie de toelichting |
+
+Toelichting telefoonproef: de volledige proef slaagde op beide toestellen in run 52299983487 en 52303620502. In de run daartussen bleef op Android 9 het scherm na Vertrek uit; op Android 15 slaagde dezelfde stap. De oorzaak daarvan is niet met zekerheid vastgesteld. De proef legt bij een herhaling nu scherm en logboek vast. Eerdere mislukkingen kwamen door fouten in de proef zelf, die zijn hersteld.
 
 ## Onafhankelijke beoordeling
 
