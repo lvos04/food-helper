@@ -29,7 +29,7 @@ Aantallen komen uit de echte Checkjebon-lijst van 28 december 2026. "Geen" betek
 | Vomar | 887, onvolledig | nee |
 | Nettorama | geen | nee |
 
-De eigen websites van de winkels zijn in deze bouwomgeving niet bereikbaar geweest. Een rechtstreekse koppeling met Albert Heijn of Jumbo is daarom niet gebouwd en ook niet nagebootst. Prijzen voor bezorging gelden niet als winkelprijs: `channel` houdt ze apart.
+Op 28 december 2026 zijn de eigen websites van de winkels geprobeerd. Albert Heijn weigert geautomatiseerd ophalen (foutcode 403) en Jumbo gaf geen antwoord. Die weigering wordt gerespecteerd en niet omzeild. Een rechtstreekse koppeling met Albert Heijn of Jumbo is daarom niet gebouwd en ook niet nagebootst. Prijzen voor bezorging gelden niet als winkelprijs: `channel` houdt ze apart.
 
 ## CSV-indeling
 

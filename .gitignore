@@ -8,3 +8,5 @@ local.properties
 .env
 /dist/
 .kotlin/
+deploy/android/*.apk
+deploy/android/latest.json
