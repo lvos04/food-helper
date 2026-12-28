@@ -21,7 +21,14 @@ class PhoneTest {
     private val c: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val r get() = c.repo
     private fun open(f: () -> Unit) = ActivityScenario.launch(MainActivity::class.java).use { f() }
-    private fun see(t: String) = ui.waitUntil(20_000) { ui.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    /** Wacht op tekst. Lukt dat niet, dan staat in de fout wat er wel op het scherm stond. */
+    private fun see(t: String) = try {
+        ui.waitUntil(20_000) { ui.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: ComposeTimeoutException) {
+        val seen = ui.onAllNodes(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.joinToString(" | ") { it.text }
+        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { b -> java.io.File(c.getExternalFilesDir(null), "gemist.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        throw AssertionError("'$t' niet gezien; wel: $seen; ronde: ${runBlocking { r.now()?.o("trip")?.s("id") }}", e)
+    }
     private fun tab(t: String) = ui.onNode(hasText(t) and hasClickAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected)).performClick()
 
     @Test fun aanmelden() {
@@ -46,7 +53,7 @@ class PhoneTest {
         }
         open {
             tab("Lijst"); see("Vertrek")
-            ui.onNodeWithText("Vertrek").performClick(); see("In de kar")
+            ui.waitForIdle(); ui.onNodeWithText("Vertrek").performScrollTo().performClick(); see("In de kar")
             tab("Voorraad"); see("Foto van de kast")
             tab("Meer"); see("Kassabon fotograferen")
         }

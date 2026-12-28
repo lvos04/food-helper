@@ -6,7 +6,11 @@ mkdir -p beelden
 trap 'adb logcat -d > beelden/logcat.txt; cp server.log beelden/ || true' EXIT
 proef() { # draait één test in een eigen proces
   local o; o=$(adb shell am instrument -w -e class "nl.leon.food.PhoneTest#$1" nl.leon.food.test/androidx.test.runner.AndroidJUnitRunner); echo "$o"
-  grep -q '^OK (1 test)' <<<"$o" || { adb exec-out screencap -p > "beelden/fout-$1.png"; echo "MISLUKT: $1"; exit 1; }
+  grep -q '^OK (1 test)' <<<"$o" || {
+    adb exec-out screencap -p > "beelden/fout-$1.png"
+    adb pull /sdcard/Android/data/nl.leon.food/files/gemist.png "beelden/fout-$1-gemist.png" || true
+    echo "--- server"; tail -20 server.log; echo "--- telefoon"; adb logcat -d | grep -iE "leon.food|Toast|ANR" | tail -30
+    echo "MISLUKT: $1"; exit 1; }
 }
 beeld() { sleep 2; adb exec-out screencap -p > "beelden/$1.png"; }
 net() { adb shell svc wifi "$1"; adb shell svc data "$1"; sleep 5; }
