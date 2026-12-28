@@ -86,6 +86,7 @@ async fn run(args: &[String]) -> Result<(), String> {
         tracing::info!("Eerste installatie. Open de website en gebruik installatiecode {c}");
     }
     tokio::spawn(jobs::run(app.clone()));
+    tokio::spawn(jobs::run_offers(app.clone()));
     let addr: SocketAddr = format!("0.0.0.0:{}", std::env::var("LFM_PORT").unwrap_or_else(|_| "8080".into())).parse().map_err(|_| "LFM_PORT klopt niet")?;
     let l = tokio::net::TcpListener::bind(addr).await.map_err(|e| format!("Poort {addr}: {e}"))?;
     tracing::info!("Leon Food Manager {} luistert op {addr}", env!("CARGO_PKG_VERSION"));

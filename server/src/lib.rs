@@ -5,6 +5,7 @@ pub mod db;
 pub mod domain;
 pub mod events;
 pub mod jobs;
+pub mod prijsprofeet;
 pub mod service;
 pub mod sources;
 pub mod v3;
@@ -71,6 +72,10 @@ pub struct Config {
     pub backup_passphrase: Option<String>,
     pub checkjebon_url: String,
     pub checkjebon_atom_url: String,
+    pub prijsprofeet_url: String,
+    /// Niet nodig; een gratis sleutel geeft alleen een ruimere limiet.
+    pub prijsprofeet_key: Option<String>,
+    pub prijsprofeet_pause_ms: u64,
     pub openai_key: Option<String>,
     pub openai_model: Option<String>,
     pub openai_url: String,
@@ -105,6 +110,10 @@ impl Config {
             backup_passphrase: v("LFM_BACKUP_PASSPHRASE"),
             checkjebon_url: v("LFM_CHECKJEBON_URL").unwrap_or_else(|| "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json".into()),
             checkjebon_atom_url: v("LFM_CHECKJEBON_ATOM_URL").unwrap_or_else(|| "https://github.com/supermarkt/checkjebon/commits/main/data/supermarkets.json.atom".into()),
+            prijsprofeet_url: v("LFM_PRIJSPROFEET_URL").unwrap_or_else(|| "https://www.prijsprofeet.nl".into()),
+            prijsprofeet_key: v("LFM_PRIJSPROFEET_KEY"),
+            // Zonder sleutel zijn 30 verzoeken per minuut toegestaan.
+            prijsprofeet_pause_ms: 2200,
             openai_key: v("OPENAI_API_KEY"),
             openai_model: v("OPENAI_MODEL"),
             openai_url: v("OPENAI_BASE_URL").unwrap_or_else(|| "https://api.openai.com".into()),

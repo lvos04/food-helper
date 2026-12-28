@@ -107,9 +107,13 @@ class Run(private val scope: CoroutineScope, private val say: (String) -> Unit) 
     if (cook != null && recipe != null) { CookScreen(cook!!, recipe) { cook = null }; return }
     BackHandler(tab != "vandaag") { tab = "vandaag" }
     Scaffold(bottomBar = {
+        Column {
+        // Verplichte bronvermelding op elk scherm waar deze aanbiedingen kunnen staan.
+        w?.o("credit")?.let { b -> Text(b.s("text"), Modifier.fillMaxWidth().clickable { runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(b.s("url")))) } }.padding(16.dp, 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium) }
         NavigationBar {
             for ((k, t) in listOf("vandaag" to "Vandaag", "week" to "Week", "lijst" to "Lijst", "voorraad" to "Voorraad", "meer" to "Meer"))
                 NavigationBarItem(tab == k, { tab = k }, icon = { Text(when (k) { "vandaag" -> "◐"; "week" -> "▤"; "lijst" -> "✓"; "voorraad" -> "▦"; else -> "≡" }, style = MaterialTheme.typography.titleLarge) }, label = { Text(t, maxLines = 1, softWrap = false, fontSize = with(LocalDensity.current) { 12.dp.toSp() }) })
+        }
         }
     }) { p ->
         Column(Modifier.padding(p).consumeWindowInsets(p).imePadding()) {

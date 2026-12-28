@@ -3,7 +3,7 @@
 name: leon-food-manager
 services:
   app:
-    image: ghcr.io/lvos04/food-helper:0.1.0
+    image: ghcr.io/lvos04/food-helper:0.1.1
     user: "568:568"
     restart: unless-stopped
     depends_on:
@@ -18,6 +18,8 @@ services:
       # Versleutelde tweede back-up buiten de pool. Zie docs/HERSTEL.md.
       # LFM_BACKUP_COPY_DIR: /kopie
       # LFM_BACKUP_PASSPHRASE_FILE: /data/config/backup_passphrase
+      # Gratis sleutel van PrijsProfeet, niet nodig: zie docs/PRIJSBRONNEN.md
+      # LFM_PRIJSPROFEET_KEY_FILE: /data/config/prijsprofeet_key
       # Slimme hulp is uit zolang deze regels uit staan. Zie docs/SLIMME-HULP.md.
       # ANTHROPIC_API_KEY_FILE: /data/config/anthropic_key
       # ANTHROPIC_MODEL: ""

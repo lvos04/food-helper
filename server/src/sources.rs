@@ -6,12 +6,26 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use uuid::Uuid;
 
-pub const CHAINS: [(&str, &str); 11] = [
+pub const CHAINS: [(&str, &str); 13] = [
     ("ah", "Albert Heijn"), ("jumbo", "Jumbo"), ("lidl", "Lidl"), ("aldi", "Aldi"), ("dirk", "Dirk"), ("hoogvliet", "Hoogvliet"),
     ("plus", "PLUS"), ("picnic", "Picnic"), ("dekamarkt", "DekaMarkt"), ("vomar", "Vomar"), ("nettorama", "Nettorama"),
+    ("poiesz", "Poiesz"), ("spar", "SPAR"),
 ];
 
-fn source_id(name: &str) -> Uuid {
+/// Artikelcode van de keten uit een code of link, gelijk in alle bronnen. Alleen waar dat met echte gegevens is nagegaan.
+pub fn pkey(chain: &str, ext: &str) -> Option<String> {
+    let last = ext.trim_end_matches('/').rsplit('/').next()?;
+    let k = match chain {
+        "ah" => ext.split('/').find(|s| s.len() > 2 && s.starts_with("wi") && s[2..].bytes().all(|b| b.is_ascii_digit()))?,
+        "jumbo" => last.rsplit('-').next().filter(|k| k.len() > 4 && k.as_bytes()[0].is_ascii_digit() && k.bytes().all(|b| b.is_ascii_alphanumeric()))?,
+        "plus" => last.rsplit('-').next().filter(|k| k.len() > 3 && k.bytes().all(|b| b.is_ascii_digit()))?,
+        "dirk" => Some(last).filter(|k| !k.is_empty() && k.bytes().all(|b| b.is_ascii_digit()))?,
+        _ => return None,
+    };
+    Some(k.to_lowercase())
+}
+
+pub fn source_id(name: &str) -> Uuid {
     use sha2::{Digest, Sha256};
     Uuid::from_slice(&Sha256::digest(name.as_bytes())[..16]).unwrap()
 }
@@ -220,6 +234,8 @@ pub async fn import_csv(app: &App, hh: Uuid, csv_text: &str, now: DateTime<Utc>)
     }
 }
 
+const CHECKJEBON: &str = "Checkjebon (webprijs)";
+
 #[derive(Debug, Clone)]
 pub struct CatItem {
     pub chain: String,
@@ -246,7 +262,29 @@ pub fn parse_checkjebon(v: &Value) -> Vec<CatItem> {
     out
 }
 
+fn chain_hashes(items: &[CatItem]) -> BTreeMap<String, String> {
+    use sha2::{Digest, Sha256};
+    let mut m: BTreeMap<String, Vec<(&str, i64)>> = BTreeMap::new();
+    items.iter().for_each(|i| m.entry(i.chain.clone()).or_default().push((&i.ext, i.cents)));
+    m.into_iter().map(|(c, mut v)| {
+        v.sort_unstable();
+        let mut h = Sha256::new();
+        v.iter().for_each(|(e, p)| h.update(format!("{e}\0{p}\n")));
+        (c, format!("{:x}", h.finalize()))
+    }).collect()
+}
+
+/// (datum, versie) van de laatste wijzigingen van het bestand, nieuwste eerst.
+fn parse_atom(t: &str) -> Vec<(DateTime<Utc>, String)> {
+    t.split("<entry>").skip(1).filter_map(|e| {
+        let sha: String = e.split("Commit/").nth(1)?.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+        Some((parse_when(e.split("<updated>").nth(1)?.split('<').next()?.trim())?, sha)).filter(|x| x.1.len() == 40)
+    }).collect()
+}
+
 /// Haalt de openbare dataset op. Geeft (aantal, peildatum) terug.
+/// Het bestand ververst dagelijks, maar de prijzen van sommige ketens staan daarin stil. De peildatum is daarom per keten
+/// de dag waarop haar prijzen echt veranderden. Bij de eerste keer dient een versie van minstens een week eerder als vergelijking.
 pub async fn fetch_checkjebon(app: &App) -> Result<(usize, Option<DateTime<Utc>>), String> {
     let get = |u: String| async move { app.http.get(u).timeout(std::time::Duration::from_secs(120)).send().await.and_then(|r| r.error_for_status()).map_err(|e| e.without_url().to_string()) };
     let v: Value = get(app.cfg.checkjebon_url.clone()).await?.json().await.map_err(|_| "Antwoord is geen geldige JSON".to_string())?;
@@ -255,63 +293,84 @@ pub async fn fetch_checkjebon(app: &App) -> Result<(usize, Option<DateTime<Utc>>
         return Err(format!("Verdacht klein bestand ({} artikelen); niet overgenomen", items.len()));
     }
     // De dataset noemt zelf geen peildatum. Zonder datum van de laatste wijziging geldt de prijs als verouderd.
-    let at = match get(app.cfg.checkjebon_atom_url.clone()).await {
-        Ok(r) => r.text().await.ok().and_then(|t| t.split("<updated>").nth(1).and_then(|s| parse_when(s.split('<').next()?.trim()))),
-        Err(_) => None,
+    let log = match get(app.cfg.checkjebon_atom_url.clone()).await {
+        Ok(r) => r.text().await.map(|t| parse_atom(&t)).unwrap_or_default(),
+        Err(_) => vec![],
     };
-    store_catalog(app, &items, at).await.map_err(|e| e.message)?;
+    let at = log.first().map(|x| x.0);
+    let now_hash = chain_hashes(&items);
+    let known: BTreeMap<String, (String, Option<DateTime<Utc>>)> = sqlx::query_as::<_, (String, String, Option<DateTime<Utc>>)>("select * from catalog_chains").fetch_all(&app.db).await.map_err(|e| e.to_string())?.into_iter().map(|r| (r.0, (r.1, r.2))).collect();
+    let mut then: Option<BTreeMap<String, String>> = None;
+    if now_hash.keys().any(|c| !known.contains_key(c)) {
+        if let Some((_, sha)) = at.and_then(|a| log.iter().find(|x| (a - x.0).num_days() >= 7)).filter(|_| app.cfg.checkjebon_url.contains("/main/")) {
+            if let Ok(r) = get(app.cfg.checkjebon_url.replace("/main/", &format!("/{sha}/"))).await {
+                then = r.json::<Value>().await.ok().map(|v| chain_hashes(&parse_checkjebon(&v)));
+            }
+        }
+    }
+    let mut dates: BTreeMap<String, DateTime<Utc>> = BTreeMap::new();
+    for (c, h) in &now_hash {
+        let d = match (known.get(c), &then) {
+            (Some((old, d)), _) => if old == h { *d } else { at },
+            // Al minstens een week gelijk: hoe oud de prijs is, weet niemand. Dan telt hij niet als actueel.
+            (None, Some(old)) => at.filter(|_| old.get(c).is_some_and(|o| o != h)),
+            _ => None,
+        };
+        if let Some(d) = d {
+            dates.insert(c.clone(), d);
+        }
+        sqlx::query("insert into catalog_chains values ($1,$2,$3) on conflict (chain) do update set hash=excluded.hash, changed_at=excluded.changed_at").bind(c).bind(h).bind(d).execute(&app.db).await.map_err(|e| e.to_string())?;
+    }
+    store_catalog(app, &items, &dates).await.map_err(|e| e.message)?;
     Ok((items.len(), at))
 }
 
-pub async fn store_catalog(app: &App, items: &[CatItem], at: Option<DateTime<Utc>>) -> Res<()> {
+pub async fn store_catalog(app: &App, items: &[CatItem], dates: &BTreeMap<String, DateTime<Utc>>) -> Res<()> {
     let mut tx = app.db.begin().await?;
     sqlx::query("delete from catalog_items").execute(&mut *tx).await?;
     for c in items.chunks(5000) {
-        sqlx::query("insert into catalog_items (chain, ext_id, name, size, cents, observed_at) select a,b,c,d,e,$6 from unnest($1::text[],$2::text[],$3::text[],$4::text[],$5::bigint[]) as t(a,b,c,d,e) on conflict do nothing")
+        sqlx::query("insert into catalog_items (chain, ext_id, name, size, cents, observed_at) select * from unnest($1::text[],$2::text[],$3::text[],$4::text[],$5::bigint[],$6::timestamptz[]) on conflict do nothing")
             .bind(c.iter().map(|i| i.chain.clone()).collect::<Vec<_>>())
             .bind(c.iter().map(|i| i.ext.clone()).collect::<Vec<_>>())
             .bind(c.iter().map(|i| i.name.clone()).collect::<Vec<_>>())
             .bind(c.iter().map(|i| i.size.clone()).collect::<Vec<_>>())
             .bind(c.iter().map(|i| i.cents).collect::<Vec<_>>())
-            .bind(at)
+            .bind(c.iter().map(|i| dates.get(&i.chain).copied()).collect::<Vec<_>>())
             .execute(&mut *tx).await?;
     }
     tx.commit().await?;
     Ok(())
 }
 
-/// De vier voordeligste passende verpakkingen per ingrediënt.
-pub fn match_catalog(items: &[CatItem]) -> Vec<(String, Milli, Unit, CatItem)> {
+/// De voordeligste passende verpakkingen per ingrediënt.
+pub fn match_catalog(items: &[CatItem], most: usize) -> Vec<(String, Milli, Unit, CatItem)> {
     let c = catalog();
     let mut out = vec![];
     let mut chains: BTreeMap<&str, Vec<&CatItem>> = BTreeMap::new();
     items.iter().for_each(|i| chains.entry(&i.chain).or_default().push(i));
     for list in chains.values() {
+        let list: Vec<(crate::domain::catalog::Plain, &CatItem)> = list.iter().map(|i| (crate::domain::catalog::plain(&i.name), *i)).collect();
         for (slug, m) in &c.matchers {
             let ing = &c.ingredients[slug];
             let mut hits: Vec<(f64, Milli, Unit, &CatItem)> = list
                 .iter()
-                .filter(|i| {
-                    // Merknaam van de keten hoort niet bij de productnaam.
-                    let n = i.name.trim();
-                    (m.yes.is_match(n) || m.yes.is_match(&format!("ah {}", n.trim_start_matches(|c: char| !c.is_alphanumeric())))) && !m.no.as_ref().is_some_and(|x| x.is_match(n))
-                })
-                .filter_map(|i| {
+                .filter(|(n, _)| m.hit(n))
+                .filter_map(|(_, i)| {
                     let (q, u) = parse_size(&i.size, &i.name).or((ing.unit == Unit::Piece).then_some((1000, Unit::Piece)))?;
                     let base = to_base(q, u, ing)?;
-                    (base > 0).then(|| (i.cents as f64 / base as f64, q, u, *i))
+                    (base > 0 && base >= m.min).then(|| (i.cents as f64 / base as f64, q, u, *i))
                 })
                 .collect();
             hits.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.3.ext.cmp(&b.3.ext)));
-            out.extend(hits.into_iter().take(4).map(|h| (slug.clone(), h.1, h.2, h.3.clone())));
+            out.extend(hits.into_iter().take(most).map(|h| (slug.clone(), h.1, h.2, h.3.clone())));
         }
     }
     out
 }
 
-pub async fn load_catalog(app: &App, chains: &[String]) -> Res<(Vec<CatItem>, Option<DateTime<Utc>>)> {
+pub async fn load_catalog(app: &App, chains: &[String]) -> Res<(Vec<CatItem>, BTreeMap<String, DateTime<Utc>>)> {
     let rows = sqlx::query_as::<_, (String, String, String, String, i64, Option<DateTime<Utc>>)>("select * from catalog_items where chain = any($1)").bind(chains).fetch_all(&app.db).await?;
-    let at = rows.first().and_then(|r| r.5);
+    let at = rows.iter().filter_map(|r| Some((r.0.clone(), r.5?))).collect();
     Ok((rows.into_iter().map(|r| CatItem { chain: r.0, ext: r.1, name: r.2, size: r.3, cents: r.4 }).collect(), at))
 }
 
@@ -321,22 +380,25 @@ pub async fn apply_checkjebon(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<Va
     let mut chains: Vec<String> = stores.iter().filter(|s| s.active).map(|s| s.chain.clone()).collect();
     chains.sort();
     chains.dedup();
-    let (items, at) = load_catalog(app, &chains).await?;
-    let hits = tokio::task::spawn_blocking(move || match_catalog(&items)).await.map_err(|e| ApiError::new(500, "bron", e.to_string()))?;
+    let (items, dates) = load_catalog(app, &chains).await?;
+    let hits = tokio::task::spawn_blocking(move || match_catalog(&items, 4)).await.map_err(|e| ApiError::new(500, "bron", e.to_string()))?;
+    let key = |chain: &str, ext: &str| (chain.to_string(), pkey(chain, ext).unwrap_or_else(|| ext.to_string()));
     let known = db::products(&app.db, hh).await?;
-    let old: HashMap<(String, String), Product> = known.into_iter().filter_map(|p| Some(((p.chain.clone(), p.external_id.clone()?), p))).collect();
+    let old: HashMap<(String, String), Product> = known.into_iter().filter_map(|p| Some((key(&p.chain, p.external_id.as_deref()?), p))).collect();
     let c = catalog();
     let mut per: BTreeMap<String, std::collections::BTreeSet<String>> = chains.iter().map(|c| (c.clone(), Default::default())).collect();
     let mut tx = app.db.begin().await?;
     for (slug, size, unit, i) in &hits {
         per.entry(i.chain.clone()).or_default().insert(slug.clone());
         let ing = &c.ingredients[slug];
-        let mut p = old.get(&(i.chain.clone(), i.ext.clone())).cloned().unwrap_or_else(|| Product { id: Uuid::new_v4(), ..Default::default() });
-        if p.price_source == "handmatig" && (at.is_none() || p.price_at > at) {
+        let mut p = old.get(&key(&i.chain, &i.ext)).cloned().unwrap_or_else(|| Product { id: Uuid::new_v4(), ..Default::default() });
+        let at = dates.get(&i.chain).copied();
+        // Elke nieuwere prijs uit een andere bron wint: eigen invoer, bon, CSV of een aanbieding.
+        if p.price_cents.is_some() && p.price_source != CHECKJEBON && p.price_at.is_some() && (at.is_none() || p.price_at > at) {
             continue;
         }
         p.chain = i.chain.clone();
-        p.external_id = Some(i.ext.clone());
+        p.external_id = p.external_id.or(Some(i.ext.clone()));
         p.group = slug.clone();
         p.name = i.name.clone();
         p.size = *size;
@@ -345,7 +407,8 @@ pub async fn apply_checkjebon(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<Va
         p.category = ing.category.clone();
         p.price_cents = Some(i.cents);
         p.price_at = at;
-        p.price_source = "Checkjebon (webprijs)".into();
+        p.price_source = CHECKJEBON.into();
+        (p.valid_from, p.valid_until) = (None, None);
         p.channel = "winkel".into();
         p.estimated = false;
         db::save_product(&mut tx, hh, &p, true).await?;
@@ -353,8 +416,8 @@ pub async fn apply_checkjebon(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<Va
     db::changed(&mut *tx, hh, "prijzen", "checkjebon").await?;
     tx.commit().await?;
     let total = c.ingredients.len();
-    let cov = json!({"products": hits.len(), "observed_at": at, "note": "Openbare webprijzen, zonder acties en allergenen. Filiaalprijzen kunnen afwijken.",
-        "per_chain": per.iter().map(|(k, v)| (k.clone(), json!({"found": v.len(), "of": total}))).collect::<serde_json::Map<_, _>>()});
+    let cov = json!({"products": hits.len(), "observed_at": dates.values().max(), "note": "Openbare webprijzen, zonder acties en allergenen. Filiaalprijzen kunnen afwijken. De datum per winkel is de laatste dag waarop haar prijzen echt veranderden.",
+        "per_chain": per.iter().map(|(k, v)| (k.clone(), json!({"found": v.len(), "of": total, "observed_at": dates.get(k)}))).collect::<serde_json::Map<_, _>>()});
     status(app, hh, "Checkjebon", Ok(cov.clone())).await?;
     crate::jobs::after_prices(app, hh, now).await?;
     Ok(cov)

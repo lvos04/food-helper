@@ -3,9 +3,57 @@ use regex::Regex;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+/// Herkent een soort aan de productnaam. De naam moet zonder merk, maat en vulwoorden helemaal passen:
+/// "groene pesto" is geen thee en "afwasmiddel" geen wasmiddel.
 pub struct Matcher {
-    pub yes: Regex,
-    pub no: Option<Regex>,
+    yes: Regex,
+    no: Option<Regex>,
+    /// Kleinste verpakking in basiseenheden; houdt vleeswaren weg bij kipfilet.
+    pub min: i64,
+}
+
+impl Matcher {
+    pub fn hit(&self, n: &Plain) -> bool {
+        self.yes.is_match(&n.core) && !self.no.as_ref().is_some_and(|x| x.is_match(&n.all))
+    }
+}
+
+/// Productnaam in kleine letters: volledig, en zonder merk, maat en vulwoorden.
+pub struct Plain {
+    pub all: String,
+    pub core: String,
+}
+
+pub fn plain(name: &str) -> Plain {
+    static R: OnceLock<[Regex; 4]> = OnceLock::new();
+    fn tidy(s: &str) -> String {
+        let s: String = s
+            .to_lowercase()
+            .chars()
+            .filter(|c| !matches!(c, '\'' | '’' | '`' | '‘' | '´' | '®' | '™'))
+            .map(|c| if c.is_alphanumeric() || matches!(c, '+' | '%' | '&' | ',' | '.') { c } else { ' ' })
+            .collect();
+        s.split_whitespace().map(|w| w.trim_matches(|c| c == '.' || c == ',')).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+    }
+    let [size, filler, brand, space] = R.get_or_init(|| {
+        let mut b: Vec<String> = include_str!("../../data/merken.txt").lines().filter(|l| !l.starts_with('#')).flat_map(|l| l.split(',')).map(tidy).filter(|b| !b.is_empty()).map(|b| regex::escape(&b)).collect();
+        b.sort_by_key(|x| std::cmp::Reverse(x.len()));
+        let rx = |s: &str| Regex::new(s).expect("vaste naamregel");
+        [
+            rx(r"\b(\d+ ?x ?)?\d+([.,]\d+)? ?(kilogram|kilo|kg|gram|gr|g|milliliter|ml|cl|liter|ltr|lt|l|stuks?|stk|st|pack|rollen|rol|plakken|wasbeurten|wb|sc)\b"),
+            rx(r"\b(biologische?|bio|verse?|nederlandse?|voordeel(verpakking|pak|zak)|grootverpakking|family|familiepak|xxl|xl|mega|losse?|per|stuks?|ca|circa|pak|zak|fles|blik|pot|doos|tray|premium|klasse|excellent)\b"),
+            rx(&format!("^({}) ", b.join("|"))),
+            rx(" +"),
+        ]
+    });
+    let all = tidy(name);
+    let mut core = space.replace_all(&filler.replace_all(&size.replace_all(&all, " "), " "), " ").trim().to_string();
+    // Een merk kan uit twee delen bestaan, zoals "AH Terra".
+    for _ in 0..3 {
+        let Some(m) = brand.find(&core) else { break };
+        core = core[m.end()..].to_string();
+    }
+    Plain { all, core }
 }
 
 pub struct Catalog {
@@ -63,8 +111,10 @@ fn parse_ingredients(src: &str) -> Result<Parsed, String> {
             subs: list(c[10]),
         };
         let rx = |s: &str| Regex::new(&format!("(?i){s}")).map_err(|e| e.to_string());
-        let no = c.get(12).map(|s| s.trim()).filter(|s| !s.is_empty()).map(rx).transpose()?;
-        m.push((slug.clone(), Matcher { yes: rx(c[11].trim_end_matches(" |"))?, no }));
+        let (mins, not): (Vec<&str>, Vec<&str>) = c.get(12).unwrap_or(&"").trim().split('|').filter(|s| !s.is_empty()).partition(|s| s.starts_with("min="));
+        let min = mins.first().map_or(Ok(0), |s| s[4..].parse::<i64>().map_err(|e| format!("{slug}: {e}")))? * 1000;
+        let no = (!not.is_empty()).then(|| rx(&not.join("|"))).transpose()?;
+        m.push((slug.clone(), Matcher { yes: rx(&format!("^({})$", c[11]))?, no, min }));
         map.insert(slug, ing);
     }
     Ok((map, m))

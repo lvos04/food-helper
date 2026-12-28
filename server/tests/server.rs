@@ -99,7 +99,7 @@ async fn first_user(s: &Srv) -> Dev {
     let code = api::setup_code(&s.app).await.unwrap().unwrap();
     let r: Value = http().post(format!("{}/api/v1/setup", s.url)).json(&json!({"code": code, "username": "Leon", "password": "testwachtwoord1", "client": "android"})).send().await.unwrap().json().await.unwrap();
     let d = Dev { url: s.url.clone(), token: r["token"].as_str().unwrap_or_else(|| panic!("{r}")).into(), name: "telefoon-a".into() };
-    d.settings(|x| x["integrations"]["checkjebon"] = json!(false)).await;
+    d.settings(|x| x["integrations"] = json!({"checkjebon": false, "prijsprofeet": false})).await;
     d
 }
 async fn member(s: &Srv, admin: &Dev, name: &str) -> Dev {
@@ -912,7 +912,7 @@ async fn f114_checkjebon_matcht_en_blijft_zonder_datum_verouderd() {
     let v = json!([{"n": "ah", "d": [{"n": "AH Spaghetti", "l": "wi1", "p": 0.89, "s": "500 g"}, {"n": "AH Volkoren tandpasta", "l": "wi2", "p": 9.0, "s": ""}]}]);
     let items = sources::parse_checkjebon(&v);
     assert_eq!(items[0].cents, 89);
-    sources::store_catalog(&s.app, &items, None).await.unwrap();
+    sources::store_catalog(&s.app, &items, &Default::default()).await.unwrap();
     sources::apply_checkjebon(&s.app, hh, Utc::now()).await.unwrap();
     let p = a.get("/products?group=spaghetti&chain=ah").await;
     let x = p["products"].as_array().unwrap().iter().find(|p| p["external_id"] == "wi1").unwrap().clone();
@@ -1540,4 +1540,193 @@ async fn f048_dieetwijziging_houdt_de_gekozen_winkel() {
     d.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
     allergic(&d, 1, &["lupine".into()]).await;
     assert_eq!(d.get("/week").await["plan"]["store_id"], other);
+}
+
+// ---------- Automatische prijzen: rijen zoals PrijsProfeet ze op 28 december 2026 gaf, met verschoven dagen ----------
+
+fn promo(edit: Value) -> Value {
+    let d = Utc::now().date_naive();
+    let mut v = json!({"product_id": "ah_wi900001_x", "base_product_id": "ah_wi900001", "name": "AH Spaghetti", "brand": "AH", "ean": "8710400000001", "price": 0.60, "original_price": 1.20, "multi_buy_quantity": 2, "multi_buy_price": 1.20,
+        "quantity": "500 g", "unit": "kg", "unit_price": 1.2, "product_url": "https://www.ah.nl/producten/product/wi900001/ah-spaghetti", "retailer": "albert_heijn", "promotion_type": "one_plus_one", "promotion_status": "active",
+        "promotional_keywords": ["1 + 1 gratis"], "valid_from": d - Days::new(1), "valid_until": d + Days::new(9), "valid_until_estimated": null, "online_only": false, "loyalty_price": null, "card_required": "Bonuskaart", "max_per_customer": null, "deposit": null,
+        "extracted_at": format!("{}T00:00:20.838000", d)});
+    v.as_object_mut().unwrap().extend(edit.as_object().unwrap().clone());
+    v
+}
+fn deal(chain: &str, edit: Value) -> Option<lfm::prijsprofeet::Deal> {
+    lfm::prijsprofeet::deal(chain, &serde_json::from_value(promo(edit)).unwrap())
+}
+
+#[test]
+fn a07_alleen_zekere_aanbiedingen_worden_een_korting() {
+    use lfm::domain::OfferKind::*;
+    let k = |e: Value| deal("ah", e).map(|d| d.kinds);
+    assert_eq!(k(json!({})), Some(vec![(BuyNPayM { n: 2, m: 1 }, true)]));
+    let d = deal("ah", json!({})).unwrap();
+    assert_eq!((d.regular, d.single, d.ext.as_str()), (Some(120), None, "wi900001/ah-spaghetti"), "de stuksprijs bij 1+1 is geen prijs voor één pak");
+    assert_eq!(k(json!({"price": 1.0, "multi_buy_price": 1.99, "unit_price": 2.0, "promotional_keywords": ["2 VOOR 1.99"]})), Some(vec![(NForPrice { n: 2, cents: 199 }, true)]));
+    assert_eq!(k(json!({"price": 0.9, "multi_buy_price": 1.80, "unit_price": 1.8, "promotional_keywords": ["2e halve prijs"]})), Some(vec![(SecondHalf, true)]));
+    assert_eq!(k(json!({"price": 1.0, "multi_buy_price": 2.0, "unit_price": 2.0})), Some(vec![(NForPrice { n: 2, cents: 200 }, true)]), "label en bedrag spreken elkaar tegen: het bedrag telt");
+    let single = json!({"multi_buy_quantity": null, "multi_buy_price": null, "card_required": null, "promotional_keywords": []});
+    let with = |e: Value| { let mut s = single.clone(); s.as_object_mut().unwrap().extend(e.as_object().unwrap().clone()); s };
+    assert_eq!(k(with(json!({}))), Some(vec![(UnitPrice { cents: 60 }, false)]));
+    // Ledenprijs aan de kassa vraagt de kaart; tegoed achteraf telt niet.
+    assert_eq!(k(with(json!({"loyalty_price": 0.5, "loyalty_benefit": "checkout_price"}))), Some(vec![(UnitPrice { cents: 60 }, false), (UnitPrice { cents: 50 }, true)]));
+    assert_eq!(k(with(json!({"loyalty_price": 0.5, "loyalty_benefit": "card_credit"}))), Some(vec![(UnitPrice { cents: 60 }, false)]));
+    assert_eq!(deal("ah", json!({"max_per_customer": 4})).unwrap().max_items, Some(8), "vier keer twee stuks");
+    for (e, why) in [
+        (json!({"online_only": true}), "alleen online"), (json!({"valid_until": null}), "geen einddatum"), (json!({"promotion_status": "historical"}), "oude prijs"), (json!({"promotion_status": null}), "onbekende status"),
+        (json!({"promotion_type": "starting"}), "vanaf-prijs"), (json!({"quantity": "Alle zakken van 175 - 260 gram", "unit_price": null, "unit": null}), "meerdere maten"), (json!({"quantity": "100-150 gram"}), "bereik"),
+        (json!({"quantity": "5 kg"}), "maat past niet bij de prijs per kilo"), (json!({"quantity": null}), "maat onbekend"), (json!({"price": 0.01}), "geen echte prijs"), (json!({"multi_buy_price": 2.40}), "geen korting"), (json!({"extracted_at": ""}), "peildatum onbekend"),
+    ] {
+        assert!(deal("ah", e).is_none(), "{why}");
+    }
+}
+
+#[test]
+fn a07_artikelcode_is_gelijk_in_beide_bronnen() {
+    let k = |c, e| sources::pkey(c, e);
+    assert_eq!(k("ah", "wi900001/ah-spaghetti"), Some("wi900001".into()));
+    assert_eq!(k("jumbo", "honig-mix-41-g-528660DS"), Some("528660ds".into()));
+    assert_eq!(k("plus", "x-tube-75-ml-335074"), Some("335074".into()));
+    assert_eq!(k("dirk", "127993"), Some("127993".into()));
+    // DekaMarkt gebruikt in elke bron andere nummers.
+    assert_eq!((k("dekamarkt", "465517"), k("ah", "pp:ah_wi1"), k("jumbo", "melk")), (None, None, None));
+}
+
+type Rows = Arc<Mutex<(Vec<Value>, u16, Vec<String>)>>;
+async fn fake_prices(rows: Vec<Value>) -> (Rows, String) {
+    let st: Rows = Arc::new(Mutex::new((rows, 200, vec![])));
+    let s2 = st.clone();
+    let r = axum::Router::new().route("/api/v1/products/promotional/all", axum::routing::get(move |u: axum::http::Uri| async move {
+        let mut g = s2.lock().unwrap();
+        g.2.push(u.query().unwrap_or("").to_string());
+        let q: std::collections::HashMap<_, _> = u.query().unwrap().split('&').filter_map(|x| x.split_once('=')).collect();
+        let all: Vec<Value> = g.0.iter().filter(|r| r["retailer"] == q["retailer"]).cloned().collect();
+        let p: usize = q["page"].parse().unwrap();
+        let v = json!({"total": all.len(), "page": p, "page_size": 100, "products": all.chunks(100).nth(p - 1).unwrap_or(&[]), "retailer_filter": null});
+        (axum::http::StatusCode::from_u16(g.1).unwrap(), axum::Json(v))
+    }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, r).await.unwrap() });
+    (st, url)
+}
+
+#[tokio::test]
+async fn a07_aanbiedingen_ophalen_toepassen_verlopen_en_uitzetten() {
+    let mut rows = vec![promo(json!({})), promo(json!({"product_id": "j1", "base_product_id": "jumbo_900002DS", "name": "Jumbo Penne 500 g", "ean": null, "retailer": "jumbo", "card_required": null, "product_url": "https://www.jumbo.com/producten/jumbo-penne-500-g-900002DS"}))];
+    // Meer dan één bladzijde, zodat bladeren echt getest is.
+    rows.extend((0..130).map(|i| promo(json!({"product_id": format!("z{i}"), "base_product_id": format!("z{i}"), "name": format!("Speelgoed {i}"), "product_url": null, "ean": null}))));
+    let (st, url) = fake_prices(rows).await;
+    let s = start(|c| { c.prijsprofeet_url = url; c.prijsprofeet_pause_ms = 0; }).await;
+    let a = first_user(&s).await;
+    stores(&a).await;
+    let hh = a.hh(&s.app).await;
+    let own = Uuid::new_v4();
+    let day = Utc::now().date_naive();
+    let (st0, v) = import(&a, format!("store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at,group,allergens\nah,winkel,eigen1,Eigen chips,200,g,150,,,test,{day},chips,\n")).await;
+    assert_eq!(st0, 200, "{v}");
+    let pid = a.get("/products?group=chips&chain=ah").await["products"][0]["id"].clone();
+    a.put(&format!("/docs/actie/{own}"), json!({"data": {"id": own, "chain": "ah", "product_ids": [pid], "kind": {"type": "percent_off", "pct": 10}, "valid_from": day, "valid_to": day}})).await;
+    let now = Utc::now();
+    lfm::prijsprofeet::tick(&s.app, now).await.unwrap();
+    assert!(st.lock().unwrap().2.is_empty(), "uit is uit: er gaat niets naar buiten");
+    assert!(a.get("/week").await["credit"].is_null());
+
+    a.settings(|x| x["integrations"]["prijsprofeet"] = json!(true)).await;
+    lfm::prijsprofeet::tick(&s.app, now).await.unwrap();
+    let asked = st.lock().unwrap().2.clone();
+    assert_eq!(asked.len(), 3, "twee bladzijden AH, één Jumbo: {asked:?}");
+    assert_eq!(a.get("/week").await["credit"]["url"], "https://www.prijsprofeet.nl");
+    let find = |v: Value, e: &str| v["products"].as_array().unwrap().iter().find(|p| p["external_id"].as_str().is_some_and(|x| x.starts_with(e))).cloned();
+    let p = find(a.get("/products?group=spaghetti&chain=ah").await, "wi900001").expect("spaghetti uit de actie");
+    assert_eq!((p["price_cents"].as_i64(), p["price_source"].as_str(), p["estimated"].as_bool(), p["allergens"].is_null()), (Some(120), Some("PrijsProfeet"), Some(false), true), "gewone prijs, allergenen blijven onbekend");
+    let acts = || async { a.get("/docs/actie").await.as_array().unwrap().iter().map(|d| d["data"].clone()).collect::<Vec<_>>() };
+    let v = acts().await;
+    assert_eq!(v.len(), 3, "{v:?}");
+    let o = v.iter().find(|o| o["product_ids"][0] == p["id"]).unwrap();
+    assert_eq!((o["kind"]["type"].as_str(), o["needs_card"].as_bool(), o["valid_to"].clone()), (Some("buy_n_pay_m"), Some(true), json!(day + Days::new(9))));
+
+    // Dezelfde ronde nog eens: niets dubbel en geen nieuw verzoek.
+    lfm::prijsprofeet::tick(&s.app, now + Duration::minutes(1)).await.unwrap();
+    assert_eq!((st.lock().unwrap().2.len(), acts().await.len()), (3, 3));
+
+    // Storing: de aanbiedingen blijven tot 24 uur staan en de fout is zichtbaar.
+    st.lock().unwrap().1 = 500;
+    lfm::prijsprofeet::tick(&s.app, now + Duration::hours(13)).await.unwrap();
+    assert_eq!(acts().await.len(), 3);
+    assert!(a.get("/sources").await["sources"].to_string().contains("foutcode 500"));
+    lfm::prijsprofeet::tick(&s.app, now + Duration::hours(25)).await.unwrap();
+    let v = acts().await;
+    assert_eq!((v.len(), v[0]["id"].clone()), (1, json!(own)), "alleen de eigen actie blijft");
+    assert_eq!(find(a.get("/products?group=spaghetti&chain=ah").await, "wi900001").unwrap()["estimated"], true, "niet meer bevestigd is een schatting");
+
+    // Herstel, en daarna uitzetten.
+    st.lock().unwrap().1 = 200;
+    lfm::prijsprofeet::tick(&s.app, now + Duration::hours(26)).await.unwrap();
+    assert_eq!(acts().await.len(), 3);
+    a.settings(|x| x["integrations"]["prijsprofeet"] = json!(false)).await;
+    assert_eq!(acts().await.len(), 1);
+    let _ = hh;
+}
+
+#[tokio::test]
+async fn a07_halve_lijst_of_onbekende_keten_vervangt_niets() {
+    let (st, url) = fake_prices(vec![promo(json!({}))]).await;
+    let s = start(|c| { c.prijsprofeet_url = url; c.prijsprofeet_pause_ms = 0; }).await;
+    let a = first_user(&s).await;
+    stores(&a).await;
+    a.settings(|x| x["integrations"]["prijsprofeet"] = json!(true)).await;
+    let now = Utc::now();
+    lfm::prijsprofeet::tick(&s.app, now).await.unwrap();
+    // Honderd keer dezelfde rij: het aantal klopt, de inhoud niet.
+    st.lock().unwrap().0 = (0..100).map(|_| promo(json!({"name": "AH Penne"}))).collect();
+    lfm::prijsprofeet::tick(&s.app, now + Duration::hours(13)).await.unwrap();
+    assert!(a.get("/sources").await["sources"].to_string().contains("Onvolledig: 1 van 100"));
+    assert_eq!(a.get("/docs/actie").await.as_array().unwrap().len(), 1);
+    assert!(a.get("/products?group=spaghetti&chain=ah").await.to_string().contains("AH Spaghetti"));
+}
+
+#[tokio::test]
+async fn a07_stilstaande_keten_telt_niet_als_actueel() {
+    // Bestand van vandaag en een versie van tien dagen eerder: Jumbo beweegt, AH staat stil.
+    let file = |j: f64| json!([
+        {"n": "ah", "d": (0..60).map(|i| json!({"n": "AH Spaghetti", "l": format!("wi{}/x", 1000 + i), "p": 1.0, "s": "500 g"})).collect::<Vec<_>>()},
+        {"n": "jumbo", "d": (0..60).map(|i| json!({"n": "Jumbo Spaghetti", "l": format!("x-{}DS", 100000 + i), "p": j, "s": "500 g"})).collect::<Vec<_>>()}]);
+    let (new, old) = ("a".repeat(40), "b".repeat(40));
+    let now = Utc::now();
+    let feed = format!("<feed><updated>x</updated><entry><id>tag:github.com,2008:Grit::Commit/{new}</id><updated>{}</updated></entry><entry><id>tag:github.com,2008:Grit::Commit/{old}</id><updated>{}</updated></entry></feed>", now.to_rfc3339(), (now - Duration::days(10)).to_rfc3339());
+    let r = axum::Router::new()
+        .route("/feed", axum::routing::get(move || async move { feed }))
+        .route("/x/{rev}/data.json", axum::routing::get(move |axum::extract::Path(rev): axum::extract::Path<String>| async move { axum::Json(file(if rev == "main" { 1.1 } else { 1.0 })) }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, r).await.unwrap() });
+    let s = start(|c| { c.checkjebon_url = format!("{url}/x/main/data.json"); c.checkjebon_atom_url = format!("{url}/feed"); }).await;
+    let a = first_user(&s).await;
+    stores(&a).await;
+    let v = a.post("/import/checkjebon", json!({})).await;
+    let age = |c: &str| (now - v["per_chain"][c]["observed_at"].as_str().unwrap().parse::<DateTime<Utc>>().unwrap()).num_days();
+    assert!(v["per_chain"]["ah"]["observed_at"].is_null() && age("jumbo") == 0, "{v}");
+    let v = a.post("/import/checkjebon", json!({})).await;
+    assert!(v["per_chain"]["ah"]["observed_at"].is_null() && age("jumbo") == 0, "blijft zo zonder wijziging: {v}");
+    let p = a.get("/products?group=spaghetti&chain=ah").await;
+    assert!(p["products"].as_array().unwrap().iter().any(|p| p["price_cents"] == 100 && p["price_at"].is_null()), "wel te zien, niet actueel");
+}
+
+#[tokio::test]
+async fn a07_verse_prijs_gaat_voor_oude_lage_prijs() {
+    let (s, a) = ready().await;
+    let hh = a.hh(&s.app).await;
+    let known = db::products(&s.app.db, hh).await.unwrap();
+    let mut c = s.app.db.acquire().await.unwrap();
+    for p in known.iter().filter(|p| p.chain == "ah") {
+        let old = lfm::domain::Product { id: Uuid::new_v4(), external_id: Some(format!("oud-{}", p.id)), price_cents: Some(1), price_at: Some(Utc::now() - Duration::days(30)), ..p.clone() };
+        db::save_product(&mut c, hh, &old, true).await.unwrap();
+    }
+    drop(c);
+    let w = a.plan().await;
+    let plan = w["plan"]["advice"]["plans"].as_array().unwrap().iter().find(|p| p["chain"] == "ah" || p["store_name"] == "Albert Heijn").unwrap();
+    assert!(plan["stale"].as_array().unwrap().is_empty(), "{}", plan["stale"]);
 }

@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Elke uitgave heeft een hogere versionCode; zie docs/ANDROID.md.
         versionCode = (System.getenv("LFM_VERSION_CODE") ?: "1").toInt()
-        versionName = "0.1.0"
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val store = System.getenv("LFM_KEYSTORE")

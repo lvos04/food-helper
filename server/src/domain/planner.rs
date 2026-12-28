@@ -401,12 +401,17 @@ struct Search<'a> {
     store: &'a Store,
     date: NaiveDate,
     profiles: Vec<Uuid>,
+    /// Alleen acties die hier en nu gelden; honderden andere hoeven niet telkens mee.
+    offers: Vec<Offer>,
     cache: RefCell<HashMap<String, Option<Vec<(usize, i64)>>>>,
 }
 
 impl<'a> Search<'a> {
     fn new(w: &'a World, store: &'a Store, date: NaiveDate) -> Self {
-        Search { w, store, date, profiles: w.eaters.iter().map(|e| e.id).collect(), cache: Default::default() }
+        let profiles: Vec<Uuid> = w.eaters.iter().map(|e| e.id).collect();
+        let c = Ctx { date, store, cards: &w.settings.cards, profiles: &profiles };
+        let offers = w.offers.iter().filter(|o| pricing::applies(o, &c)).cloned().collect();
+        Search { w, store, date, offers, profiles, cache: Default::default() }
     }
     fn ctx(&self) -> Ctx<'_> {
         Ctx { date: self.date, store: self.store, cards: &self.w.settings.cards, profiles: &self.profiles }
@@ -429,6 +434,11 @@ impl<'a> Search<'a> {
             .filter(|(_, p)| product_safe(&p.allergens, &n.relevant))
             .filter_map(|(i, p)| to_base(p.size, p.unit, &ing).filter(|s| *s > 0).map(|s| (i, s)))
             .collect();
+        // Een verse prijs gaat voor: een oude lage prijs mag geen winkel goedkoper laten lijken.
+        let fresh = |i: usize| !self.w.products[i].estimated && !self.stale(&self.w.products[i]);
+        if v.iter().any(|x| fresh(x.0)) {
+            v.retain(|x| fresh(x.0));
+        }
         // Vaste volgorde: laagste prijs per eenheid, dan naam.
         v.sort_by_key(|(i, s)| {
             let p = &self.w.products[*i];
@@ -439,7 +449,7 @@ impl<'a> Search<'a> {
 
     fn cost(&self, sel: &[(usize, i64)]) -> pricing::Priced {
         let items: Vec<(&Product, i64)> = sel.iter().map(|(i, n)| (&self.w.products[*i], *n)).collect();
-        price_basket(&items, &self.w.offers, &self.ctx())
+        price_basket(&items, &self.offers, &self.ctx())
     }
 
     /// Goedkoopste combinatie van hele verpakkingen (hooguit twee soorten per behoefte).

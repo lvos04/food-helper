@@ -1142,3 +1142,28 @@ fn a06_voorraadtip_uit_eigen_prijsgeschiedenis() {
     assert_eq!((t[0].percent, t[0].count, t[0].saving_cents), (50, 4, 240));
     assert!(tips(&w).is_empty(), "zonder bewijs geen tip");
 }
+
+/// Echte namen uit openbare prijslijsten. Een gemiste naam kost een product; een foute naam geeft een verkeerd advies.
+#[test]
+fn a07_productnamen_worden_goed_herkend() {
+    let c = lfm::domain::catalog::catalog();
+    let of = |n: &str| {
+        let p = lfm::domain::catalog::plain(n);
+        c.matchers.iter().filter(|m| m.1.hit(&p)).map(|m| m.0.as_str()).collect::<Vec<_>>().join("+")
+    };
+    for (name, want) in [
+        ("Honig Spaghetti origineel 550g", "spaghetti"), ("Grand'Italia Spaghetti Volkoren 500 g", "spaghetti"), ("Rummo Penne Rigate № 66 500 g", "penne"),
+        ("G'woon Basmatirijst", "rijst"), ("Lassie Toverrijst Voordeelpak 750 g", "rijst"), ("Coca-Cola Zero sugar", "cola"), ("Pepsi Cola max", "cola"),
+        ("Lay's Naturel Chips 100 gr", "chips"), ("Arla Biologisch milde halfvolle yoghurt", "yoghurt"), ("1 de Beste Uien", "ui"), ("Uien rood", "rode-ui"),
+        ("Vleeschmeesters Rundergehakt 500 gram", "rundergehakt"), ("AH Terra Biologische tofu", "tofu"), ("Iglo Spinazie Fijn Gehakt", "diepvries-spinazie"),
+        ("Jumbo Gewassen Spinazie 600 g", "spinazie"), ("Dr. Oetker Ristorante Pizza Mozzarella 355 g", "diepvries-pizza"), ("Mutti Polpa di Pomodoro", "tomatenblokjes"),
+        ("Douwe Egberts Aroma Rood Filterkoffie 500 g", "koffie"), ("AH Rond volkoren heel", "brood"), ("Neutral Waspoeder parfumvrij wit 18 wasbeurten", "wasmiddel"),
+        ("AH Groene pesto", ""), ("Dreft Afwasmiddel max power lemon", ""), ("AH Goudse komijn belegen 48+ plakken", ""), ("AH Kipfilet kerrie", ""),
+        ("Honig Maaltijdmix voor Macaroni en Spaghetti 41 g", ""), ("AH Bloemkoolrijst", ""), ("Doritos Pure Paprika Tortilla Chips 170 gr", ""), ("Coca-Cola Cherry zero", ""),
+        ("Page Puur vochtig toiletpapier", ""), ("Senseo Cappuccino koffiepads", ""), ("Campina Vanille yoghurt", ""), ("AH Jonge bladsla met rucola", ""),
+        ("Jumbo's Dip met Feta 130 g", ""), ("Silvo Uienpoeder", ""), ("Iglo Spinazie à la crème", ""), ("Hak Spinazie 330 g", ""), ("Alesie Rijstolie 1L", ""),
+        ("Ducros Knoflook", ""), ("Cesar 10+ Senior Kip & Rijst Hondenvoer", ""), ("Bananenchips", ""),
+    ] {
+        assert_eq!(of(name), want, "{name}");
+    }
+}

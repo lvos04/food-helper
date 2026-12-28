@@ -3,7 +3,7 @@ use crate::db::{self, changed};
 use crate::domain::{catalog::{self, ALLERGENS}, planner, pricing, schedule, text, *};
 use crate::events::{handle, Event};
 use crate::service::*;
-use crate::{ai, backup, invalid, jobs, not_found, sources, v3, ApiError, App, Res};
+use crate::{ai, backup, invalid, jobs, not_found, prijsprofeet, sources, v3, ApiError, App, Res};
 use argon2::{password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString}, Argon2};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequestParts, Path, Query, State};
 use axum::http::{header, request::Parts, HeaderMap, HeaderValue, Method, StatusCode};
@@ -168,6 +168,7 @@ async fn create_household(tx: &mut sqlx::PgConnection, name: &str) -> Res<Uuid> 
     let hh = Uuid::new_v4();
     let mut s = Settings::default();
     s.integrations.insert("checkjebon".into(), true);
+    s.integrations.insert("prijsprofeet".into(), true);
     sqlx::query("insert into households (id, name, settings) values ($1,$2,$3)").bind(hh).bind(name).bind(serde_json::to_value(&s)?).execute(&mut *tx).await?;
     // Voorgesteld in de opdracht: twee eters. Dieetregels blijven onbevestigd.
     for n in ["Eter 1", "Eter 2"] {
@@ -265,7 +266,7 @@ async fn logout(State(app): S, h: HeaderMap, u: User) -> Res<Response> {
 }
 async fn me(State(app): S, u: User) -> J {
     let r = sqlx::query("select h.name, u.notify, u.external_sub is not null as hub from users u join households h on h.id=u.household_id where u.id=$1").bind(u.id).fetch_one(&app.db).await?;
-    Ok(Json(json!({"id": u.id, "username": u.name, "role": if u.admin { "beheerder" } else { "lid" }, "household": r.get::<String,_>(0), "notify": r.get::<bool,_>(1), "hub_linked": r.get::<bool,_>(2), "eater_id": u.eater, "version": env!("CARGO_PKG_VERSION")})))
+    Ok(Json(json!({"id": u.id, "username": u.name, "role": if u.admin { "beheerder" } else { "lid" }, "household": r.get::<String,_>(0), "notify": r.get::<bool,_>(1), "hub_linked": r.get::<bool,_>(2), "eater_id": u.eater, "version": env!("CARGO_PKG_VERSION"), "credit": prijsprofeet::credit(&db::settings(&app.db, u.hh).await?.0)})))
 }
 #[derive(Deserialize)]
 struct PassChange {
@@ -442,6 +443,9 @@ async fn put_settings(State(app): S, u: User, Json(b): Json<Doc>) -> J {
     tx.commit().await?;
     if *old.integrations.get("hub").unwrap_or(&false) && !*n.integrations.get("hub").unwrap_or(&false) {
         v3::drop_sessions(&app).await?;
+    }
+    if prijsprofeet::on(&old) != prijsprofeet::on(&n) {
+        prijsprofeet::apply(&app, u.hh, Utc::now()).await?;
     }
     // Eet er op een dag iemand anders mee, dan gelden ook andere dieetregels.
     if old.week_a != n.week_a || old.week_b != n.week_b {
@@ -682,6 +686,9 @@ async fn put_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>,
             if w.settings.integrations.get("checkjebon") == Some(&true) {
                 sources::apply_checkjebon(&app, u.hh, Utc::now()).await?;
             }
+            if prijsprofeet::on(&w.settings) {
+                prijsprofeet::apply(&app, u.hh, Utc::now()).await?;
+            }
             replan_quietly(&app, u.hh, "winkel gewijzigd").await
         }
         "favoriet" | "actie" | "extra" | "artikel" => reprice_quietly(&app, u.hh, "lijst gewijzigd").await,
@@ -761,7 +768,7 @@ async fn week(State(app): S, u: User) -> J {
     Ok(Json(json!({
         "nutrition": nutrition, "today": day, "now": now, "next_shop": shop, "plan_at": plan_moment(&s, shop), "plan": plan, "proposal": proposal, "trip": trip, "cooked": cooked, "recipes": recipes, "substitutes": subs,
         "month": month_budget(&app, u.hh, &s, day).await?, "stock_tips": tips, "confirmed": s.hard_rules_confirmed, "budget_cents": s.budget_cents, "settings_version": sv, "cursor": cursor,
-        "eaters": w.eaters.iter().map(|e| json!({"id": e.id, "name": e.name})).collect::<Vec<_>>(), "stores": w.stores,
+        "eaters": w.eaters.iter().map(|e| json!({"id": e.id, "name": e.name})).collect::<Vec<_>>(), "stores": w.stores, "credit": prijsprofeet::credit(&s),
     })))
 }
 /// F037: gemiddelde per avondmaaltijd naast het eigen doel. Bron: schatting per ingrediënt; ontbreekt er één waarde, dan is de uitkomst onbekend.
@@ -1449,6 +1456,14 @@ async fn import_checkjebon(State(app): S, u: User) -> J {
         }
     }
 }
+async fn import_offers(State(app): S, u: User) -> J {
+    u.admin()?;
+    if !prijsprofeet::on(&db::settings(&app.db, u.hh).await?.0) {
+        return Err(invalid("prijsprofeet", "Zet aanbiedingen eerst aan bij Instellingen."));
+    }
+    prijsprofeet::refresh(&app).await?;
+    Ok(Json(json!({"started": true})))
+}
 /// F117 en de foutmeldingen van F114.
 async fn source_status(State(app): S, u: User) -> J {
     let w = world_now(&app, u.hh).await?;
@@ -1545,6 +1560,9 @@ async fn share(State(app): S, u: User) -> J {
         t += &format!("{}: {}\n", planner::nl_date(d.date), d.name);
     }
     t += &format!("Boodschappen: {}, ongeveer {}", c.store_name, fmt_eur(c.checkout_cents));
+    if prijsprofeet::on(&db::settings(&app.db, u.hh).await?.0) {
+        t += &format!("\n{} (https://www.prijsprofeet.nl)", prijsprofeet::CREDIT);
+    }
     Ok(Json(json!({ "text": t })))
 }
 /// F094: lijst voor een winkelmand; afrekenen doe je altijd zelf in de winkel-app.
@@ -1792,6 +1810,7 @@ pub fn router(app: App) -> Router {
         .route("/products/{id}/history", get(price_history))
         .route("/import/prices", post(import_csv))
         .route("/import/checkjebon", post(import_checkjebon))
+        .route("/import/offers", post(import_offers))
         .route("/sources", get(source_status))
         .route("/parse/rule", post(parse_rule))
         .route("/parse/speech", post(parse_speech))

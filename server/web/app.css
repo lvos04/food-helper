@@ -31,3 +31,4 @@ dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);co
 .auth{max-width:26rem;margin:6vh auto}.keuken{font-size:1.25rem}.keuken h1{font-size:2.6rem}.keuken .now{font-weight:700}.sticky{position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem}
 main>.row{margin-bottom:.9rem}main>.row h1{margin-bottom:0}p+.row{margin-top:.5rem}
 @media(max-width:36rem){.item.wrap{flex-wrap:wrap}.item.wrap>.grow{flex-basis:100%}}
+#credit{max-width:60rem;margin:0 auto;padding:0 1rem 5rem;font-size:.85rem}#credit:empty{display:none}

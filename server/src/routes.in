@@ -58,6 +58,7 @@
     ("GET", "/products/{id}/history", "Prijsverloop", true),
     ("POST", "/import/prices", "CSV-prijzen invoeren", true),
     ("POST", "/import/checkjebon", "Openbare prijzen ophalen", true),
+    ("POST", "/import/offers", "Aanbiedingen nu ophalen", true),
     ("GET", "/sources", "Bronstatus en fouten", true),
     ("POST", "/parse/rule", "Zin naar regel", true),
     ("POST", "/parse/speech", "Spraak naar producten", true),

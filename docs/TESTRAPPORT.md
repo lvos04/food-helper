@@ -1,15 +1,16 @@
-# Testrapport 0.1.0
+# Testrapport 0.1.1
 
-Stand: 28 december 2026. Prijzen en menu's in deze tests zijn verzonnen.
+Stand: 28 december 2026. Prijzen en menu's in deze tests zijn verzonnen, behalve waar "echte prijzen" staat.
 
 ## Uitgevoerd
 
 | Proef | Omgeving | Uitslag |
 |---|---|---|
-| Rekenregels, planner, recepten en tekstherkenning | `cargo test --test kern` | 81 van 81 goed |
-| Server met echte PostgreSQL 16: proefroute, twee telefoons, rechten, gescheiden huishoudens, migraties, herstel, taken | `cargo test --test server` | 62 van 62 goed |
+| Rekenregels, planner, recepten en tekstherkenning | `cargo test --test kern` | 82 van 82 goed |
+| Server met echte PostgreSQL 16: proefroute, twee telefoons, rechten, gescheiden huishoudens, migraties, herstel, taken | `cargo test --test server` | 68 van 68 goed |
 | Tweede controle van de planner: alle mogelijke weken doorrekenen en vergelijken | `a_referentie_…` | goed |
 | Lokale rekenkern van de app gelijk aan de server | 60 gedeelde voorbeelden | goed |
+| Automatische prijzen met de **echte** PrijsProfeet en de echte Checkjebon-lijst: Albert Heijn, Jumbo, Lidl en Dirk | Draaiende server, 28 december 2026 | goed: 5.103 aanbiedingen opgehaald in 3 minuten, 92 bruikbare producten, twee echte voorraadtips, rekentijd 0,4 seconde. Geen winkeladvies, omdat 3 tot 8 van de 56 benodigde prijzen per winkel actueel waren |
 | Webbeheer, alle schermen, 400 en 1100 pixels, licht en donker | Chromium | goed |
 | Installatie met Docker Compose, map per dataset, gebruiker 568 | Docker 29 op Linux | goed |
 | Back-up uit de ene installatie herstellen in een lege tweede | Docker 29 op Linux | goed: 148 producten, 6 plannen, account en instellingen gelijk |
@@ -39,7 +40,7 @@ Het herstel van deze tweede ronde is niet nog eens door een aparte beoordelaar b
 |---|---|
 | Installatie op een echte TrueNAS | Toegang tot een NAS of iemand die de handleiding volgt |
 | Echte telefoon: camera, spraak, meldingen, widget, deelmenu, installeren van een update | Een Android-telefoon |
-| Twee volledige weken met echte prijzen | Actuele prijzen voor minstens twee winkels |
+| Twee volledige weken met echte prijzen | Actuele prijzen van het hele schap voor minstens twee winkels; automatisch zijn nu vooral aanbiedingen vers |
 | 24 uur achtereen draaien | Een omgeving die blijft staan |
 | Meting van OpenAI en Claude tegen de lokale versie | Sleutels, tarieven en een plafond boven €0 |
 | Koppeling met het echte V3 | Een aparte V3-testomgeving met toegangscode |

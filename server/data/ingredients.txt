@@ -1,75 +1,75 @@
-# slug | naam | eenheid | g per stuk | categorie | afdeling | allergenen | eiwitsoort | kcal/100 | eiwit/100 | vervangers | zoek-regex | uitsluit-regex
-ui | Ui | g | 100 | groente | Groente & fruit | | vegan | 40 | 1 | rode-ui | ^(ah |jumbo |g'woon |1 de beste )?(biologische? )?(gele )?uien( 1 ?kg| 500 ?g| 3 stuks| gele)?( \d+ ?(kg|g))?$ |
-rode-ui | Rode ui | g | 90 | groente | Groente & fruit | | vegan | 40 | 1 | ui | ^(ah |jumbo )?rode uien |
-knoflook | Knoflook | g | 40 | groente | Groente & fruit | | vegan | 149 | 6 | | ^(ah |jumbo |verse )?(biologische? )?knoflook( \d+ ?g)?( 2 stuks)?$ |
-paprika | Rode paprika | piece | 160 | groente | Groente & fruit | | vegan | 31 | 1 | courgette-stuk | ^(ah |jumbo )?paprika rood( 1 stuk)?$ |
-courgette-stuk | Courgette | piece | 300 | groente | Groente & fruit | | vegan | 17 | 1 | paprika | ^(ah |jumbo )courgette( 1 stuk)?$ |
-broccoli | Broccoli | g | 500 | groente | Groente & fruit | | vegan | 34 | 3 | sperziebonen | ^(ah |jumbo )broccoli( roosjes|roosjes)?( \d+ ?g)?$ |
-sperziebonen | Sperziebonen | g | | groente | Groente & fruit | | vegan | 31 | 2 | broccoli | ^(ah |jumbo )(gebroken )?sperziebonen( \d+ ?g)?$ | mix
-wortel | Wortel | g | 80 | groente | Groente & fruit | | vegan | 41 | 1 | | ^(ah |jumbo )wortelen( \d+ ?k?g)?$ |
-spinazie | Verse spinazie | g | | groente | Groente & fruit | | vegan | 23 | 3 | | ^(ah |jumbo )(jonge |verse |wilde )?(blad)?spinazie( \d+ ?g)?$ | diepvries|vriesvers|crème|a la
-champignons | Champignons | g | | groente | Groente & fruit | | vegan | 22 | 3 | | ^(ah |jumbo )(witte )?champignons( \d+ ?g)?$ | blik|pot
-tomaat | Tomaat | g | 90 | groente | Groente & fruit | | vegan | 18 | 1 | | ^(ah |jumbo )(tros)?tomaten( \d+ ?k?g)?$ | blok|gepeld
-komkommer | Komkommer | piece | 350 | groente | Groente & fruit | | vegan | 15 | 1 | | ^(ah |jumbo )komkommer( 1 stuk)?$ |
-sla | Sla | g | | groente | Groente & fruit | | vegan | 15 | 1 | | ^(ah |jumbo )(ijsbergsla|rucola|veldsla|botersla)( gesneden)?( \d+ ?g(ram)?)?$ |
-prei | Prei | g | 200 | groente | Groente & fruit | | vegan | 31 | 2 | | ^(ah |jumbo )(gesneden )?prei( gesneden|ringen)?( \d+ ?g)?$ |
-aardappelen | Aardappelen | g | 120 | basis | Groente & fruit | | vegan | 77 | 2 | | ^(ah |jumbo )(iets kruimige|vastkokende|kruimige)( aardappelen| aardappels)?( \d+ ?k?g)?$ |
-krieltjes | Krieltjes | g | | basis | Groente & fruit | | vegan | 77 | 2 | aardappelen | ^(ah |jumbo )(gewassen )?(aardappel)?krieltjes?( \d+ ?k?g)?$ | rozemarijn|gekruid
-citroen | Citroen | piece | 100 | fruit | Groente & fruit | | vegan | 29 | 1 | limoen | ^(ah |jumbo )citroen(en)?( 1 stuk| los)?$ |
-limoen | Limoen | piece | 70 | fruit | Groente & fruit | | vegan | 30 | 1 | citroen | ^(ah |jumbo )limoen(en)?( 1 stuk| los)?$ |
-gember | Verse gember | g | | groente | Groente & fruit | | vegan | 80 | 2 | | ^(ah |jumbo |verse )?(verse )?gember( \d+ ?g)?$ | poeder
-banaan | Banaan | g | 120 | fruit | Groente & fruit | | vegan | 89 | 1 | appel | ^(ah |jumbo )(chiquita )?bananen( 1 ?kg| tros| \d+ stuks)?$ |
-appel | Appel | g | 150 | fruit | Groente & fruit | | vegan | 52 | 0 | banaan | ^(ah |jumbo )(elstar|jonagold)( appels?| handappelen)?( \d(,\d)? ?kg)?$ |
-rundergehakt | Rundergehakt | g | | vlees | Vlees & vis | | meat | 220 | 19 | vegagehakt | ^(ah |jumbo )(mager )?rundergehakt( \d+ ?k?g)?$ | biolog|gekruid
-kipfilet | Kipfilet | g | | vlees | Vlees & vis | | meat | 110 | 23 | tofu | ^(ah |jumbo )(scharrel )?kipfilet(blokjes|haasjes| haasjes)?( \d+ ?g)?$ | gerookt|gekruid
-zalmfilet | Zalmfilet | g | | vis | Vlees & vis | vis | fish | 200 | 20 | kabeljauw | ^(ah |jumbo )(verse )?zalmfilets?( \d+ stuks)?( \d+ ?g)?$ | gerookt|kruid
-kabeljauw | Kabeljauwfilet | g | | vis | Vlees & vis | vis | fish | 80 | 18 | zalmfilet | ^(ah |jumbo )kabeljauwfilets?( \d+ ?g)?$ | kruid
-vegagehakt | Vegetarisch gehakt | g | | vega | Vlees & vis | soja,gluten | vegan | 150 | 17 | | (vegetarisch|plantaardig|vegan).{0,14}gehakt( \d+ ?g)?$ | bal|kruid
-tofu | Tofu | g | | vega | Vlees & vis | soja | vegan | 120 | 13 | | ^(ah |jumbo ).{0,14}tofu( naturel| blokjes)?( \d+ ?g)?$ | gerookt|gemarineerd
-ei | Eieren | piece | 60 | zuivel | Zuivel & eieren | ei | vegetarian | 150 | 13 | | ^(ah |jumbo )?scharreleieren( m| l| m/l)?( \d+ stuks)?$ |
-melk | Halfvolle melk | ml | | zuivel | Zuivel & eieren | melk | vegetarian | 47 | 3 | | ^(ah |jumbo )?halfvolle melk( \d(,\d)? ?l)?$ |
-yoghurt | Yoghurt | g | | zuivel | Zuivel & eieren | melk | vegetarian | 60 | 4 | | ^(ah |jumbo )?(griekse |magere |halfvolle )?yoghurt( griekse stijl| naturel)?( \d+ ?(k?g|l|ml))?$ |
-kaas | Geraspte kaas | g | | zuivel | Zuivel & eieren | melk | vegetarian | 370 | 24 | | geraspte (pasta|pizza|tex-mex|cheddar|jong|emmentaler)? ?kaas |
-feta | Feta of witte kaas | g | | zuivel | Zuivel & eieren | melk | vegetarian | 265 | 15 | kaas | (feta|witte kaas)( \d+ ?g)?$ | blokjes olie|salade
-kookroom | Kookroom | ml | | zuivel | Zuivel & eieren | melk | vegetarian | 160 | 3 | | ^(ah |jumbo ).{0,12}kookroom( \d+ ?ml)?$ | plant
-boter | Margarine of boter | g | | zuivel | Zuivel & eieren | melk | vegetarian | 720 | 0 | | ^(ah |jumbo )roomboter( ongezouten)?( \d+ ?g)?$ |
-spaghetti | Spaghetti | g | | basis | Pasta & rijst | gluten | vegan | 355 | 12 | penne | ^(ah |jumbo('s)? )spaghetti( \d+ ?g)?$ | lepel
-penne | Penne | g | | basis | Pasta & rijst | gluten | vegan | 355 | 12 | spaghetti | ^(ah |jumbo('s)? )penne( rigate)?( \d+ ?g)?$ |
-rijst | Witte rijst | g | | basis | Pasta & rijst | | vegan | 350 | 7 | | ^(ah |jumbo )(witte |basmati |pandan ?)rijst( \d+ ?k?g)?$ |
-mie | Eiermie | g | | basis | Wereldkeuken | gluten,ei | vegetarian | 350 | 12 | | ^(ah |jumbo |conimex )(eier)?mie(nestjes)?( nestjes)?( \d+ ?g)?$ |
-couscous | Couscous | g | | basis | Pasta & rijst | gluten | vegan | 350 | 12 | rijst | ^(ah |jumbo )couscous( \d+ ?g)?$ |
-wraps | Tortillawraps | piece | 60 | basis | Wereldkeuken | gluten | vegan | 300 | 8 | | tortilla.{0,20}wraps|wraps.{0,12}tortilla | glutenvrij
-brood | Volkorenbrood | g | 35 | basis | Brood | gluten | vegan | 235 | 11 | | ^(ah |jumbo ).{0,12}volkoren( brood)?( heel)?( \d+ ?g)?$ | cracker|bol
-havermout | Havermout | g | | basis | Ontbijt | gluten | vegan | 370 | 13 | | ^(ah |jumbo )havermout( \d+ ?k?g)?$ |
-tomatenblokjes | Tomatenblokjes | g | 400 | kast | Conserven | | vegan | 22 | 1 | | ^(ah |jumbo )tomatenblokjes( \d+ ?g)?$ |
-tomatenpuree | Tomatenpuree | g | 70 | kast | Conserven | | vegan | 90 | 4 | | ^(ah |jumbo )tomatenpuree( \d+ ?g| 4 x 70 g)?$ |
-kidneybonen | Kidneybonen | g | 400 | kast | Conserven | | vegan | 110 | 7 | kikkererwten | ^(ah |jumbo |hak )(terra )?kidneybonen( \d+ ?g)?$ |
-kikkererwten | Kikkererwten | g | 400 | kast | Conserven | | vegan | 120 | 7 | kidneybonen | ^(ah |jumbo |hak )(terra )?kikkererwten( \d+ ?g)?$ |
-linzen | Linzen | g | 400 | kast | Conserven | | vegan | 110 | 8 | kikkererwten | ^(ah |jumbo |hak )(terra )?linzen( \d+ ?g)?$ |
-mais | Maïs | g | | kast | Conserven | | vegan | 90 | 3 | | ^(ah |jumbo )(zoete )?ma[iï]s(korrels)?( \d+ ?g)?$ |
-kokosmelk | Kokosmelk | ml | | kast | Wereldkeuken | | vegan | 170 | 2 | | kokosmelk( \d+ ?ml)?$ | light|8%|drink
-currypasta | Rode currypasta | g | | kast | Wereldkeuken | schaal | fish | 120 | 3 | | (rode curry|red curry).{0,8}(pasta|paste) |
-sojasaus | Sojasaus | ml | | kast | Wereldkeuken | soja,gluten | vegan | 60 | 8 | | ^(ah |jumbo |kikkoman ).{0,10}(sojasaus|ketjap)( \d+ ?ml)?$ |
-olie | Olie | ml | | kast | Olie & kruiden | | vegan | 820 | 0 | | ^(ah |jumbo )(milde |zonnebloem|extra vierge )?(olijf)?olie( \d+ ?(ml|l))?$ |
-bouillon | Groentebouillonblokjes | piece | 10 | kast | Olie & kruiden | selderij | vegan | 230 | 10 | | groentebouillon.{0,12}|bouillonblok.{0,8}groente | vloeibaar|poeder|pot
-italiaanse-kruiden | Italiaanse kruiden | g | | kast | Olie & kruiden | | vegan | 270 | 10 | | italiaanse kruiden|kruiden italiaans |
-kerrie | Kerriepoeder | g | | kast | Olie & kruiden | mosterd | vegan | 325 | 14 | | kerrie(poeder)?( mild)?( \d+ ?g)?$ | saus
-chilipoeder | Chilipoeder | g | | kast | Olie & kruiden | | vegan | 280 | 13 | | chili ?poeder |
-komijn | Gemalen komijn | g | | kast | Olie & kruiden | | vegan | 375 | 18 | | komijn.{0,10}(gemalen)?|gemalen komijn | kaas|zaad
-pindakaas | Pindakaas | g | | kast | Ontbijt | pinda | vegan | 630 | 22 | | ^(ah |jumbo |calv[eé] )pindakaas( naturel)?( \d+ ?g)?$ |
-chips | Chips | g | | snacks | Snacks | | vegan | 540 | 6 | | (ribbel)?chips (naturel|paprika)( \d+ ?g)?$ | nacho|stapel|x|linzen
-noten | Gemengde noten | g | | snacks | Snacks | noten,pinda | vegan | 600 | 20 | | ^(ah |jumbo )(ongezouten )?(gemengde noten|notenmix)( \d+ ?g)?$ |
-cola | Cola | ml | | drinken | Dranken | | vegan | 42 | 0 | | ^(ah |jumbo |pepsi |coca-cola )(cola)?( regular| zero)?( zero)?( \d(,\d+)? ?l)?$ |
-sinaasappelsap | Sinaasappelsap | ml | | drinken | Dranken | | vegan | 43 | 1 | | ^(ah |jumbo )sinaasappelsap( \d(,\d+)? ?l)?$ |
-koffie | Koffie | g | | drinken | Koffie & thee | | vegan | | | | (filterkoffie|snelfiltermaling|koffie aroma rood)( \d+ ?g)?$ | cups|pads
-thee | Thee | piece | | drinken | Koffie & thee | | vegan | | | | ^(ah |jumbo )(engelse melange|english blend|groene) ?(thee)? |
-vla | Vanillevla | ml | | toetje | Zuivel & eieren | melk | vegetarian | 95 | 3 | yoghurt | ^(ah |jumbo )?(volle |halfvolle )?vanille ?vla( \d ?l)?$ |
-toiletpapier | Toiletpapier | piece | | huishouden | Huishouden | | vegan | | | | toiletpapier.{0,30} | vochtig
-wasmiddel | Wasmiddel | piece | | huishouden | Huishouden | | vegan | | | | (wasmiddel|waspoeder).{0,30} |
-tandpasta | Tandpasta | ml | | verzorging | Verzorging | | vegan | | | | tandpasta.{0,20} | kind|junior
-dierenvoer | Kattenvoer | g | | huisdier | Huisdier | | meat | | | | (kattenvoer|kattenbrokken).{0,20} |
-friet | Diepvriesfriet | g | | diepvries | Diepvries | | vegan | 140 | 2 | | ^(ah |jumbo |1 de beste |aviko |mccain )?(extra )?(krokante |vlaamse |franse |hollandse |dunne |oven)+ ?(friet|frieten)( .{0,12})?$ | zoete|avocado
-diepvries-spinazie | Diepvriesspinazie | g | | diepvries | Diepvries | | vegan | 23 | 3 | | (diepvriesspinazie|(blad)?spinazie (gehakt )?deelblokjes) | crème|creme
-vissticks | Vissticks | g | | diepvries | Diepvries | vis,gluten | fish | 200 | 12 | | vissticks | plantaardig|vegan|terra|glutenvrij|mix
-diepvries-pizza | Diepvriespizza | g | | diepvries | Diepvries | gluten,melk | vegetarian | 235 | 9 | | (ristorante|steenoven|casa di mama).{0,12}pizza margherita | glutenvrij
-diepvries-fruit | Diepvriesfruit | g | | diepvries | Diepvries | | vegan | 45 | 1 | | (diepvries (blauwe bessen|fruit|aardbeien|frambozen)|(aardbeien|zomerfruit|frambozen|blauwe bessen) diepvries) |
+# slug | naam | eenheid | g per stuk | categorie | afdeling | allergenen | eiwitsoort | kcal/100 | eiwit/100 | vervangers | naam zonder merk en maat (volledig) | uitsluiten (deel van de naam; min= kleinste maat)
+ui | Ui | g | 100 | groente | Groente & fruit |  | vegan | 40 | 1 | rode-ui | (gele |zoete )?uien( geel| net| trio| klein| middel| grof)* | rood|rode
+rode-ui | Rode ui | g | 90 | groente | Groente & fruit |  | vegan | 40 | 1 | ui | rode uien( net)?|uien rood( net)? | 
+knoflook | Knoflook | g | 40 | groente | Groente & fruit |  | vegan | 149 | 6 |  | knoflook( bollen| bol| net| duo| trio| wit| solo)* | ducros|silvo|euroma|verstegen|poeder|gedroogd
+paprika | Rode paprika | piece | 160 | groente | Groente & fruit |  | vegan | 31 | 1 | courgette-stuk | rode paprikas?|paprikas? rood | 
+courgette-stuk | Courgette | piece | 300 | groente | Groente & fruit |  | vegan | 17 | 1 | paprika | courgettes? | 
+broccoli | Broccoli | g | 500 | groente | Groente & fruit |  | vegan | 34 | 3 | sperziebonen | broccoli ?(roosjes)? | 
+sperziebonen | Sperziebonen | g |  | groente | Groente & fruit |  | vegan | 31 | 2 | broccoli | (gebroken |gewassen )*(sperziebonen|haricots verts)( gebroken| gewassen)* | mix|\bhak\b|bonduelle|\bpot\b|blik|iglo|diepvries
+wortel | Wortel | g | 80 | groente | Groente & fruit |  | vegan | 41 | 1 |  | (was|winter|bos)?(peen|wortelen?|worteltjes)( gewassen)? | \bhak\b|bonduelle|\bpot\b|blik|iglo|diepvries
+spinazie | Verse spinazie | g |  | groente | Groente & fruit |  | vegan | 23 | 3 |  | (jonge |wilde |gewassen )*spinazie( gewassen| wild)* | diepvries|vriesvers|creme|crème|a la|iglo|ardo|\bhak\b|\bpot\b|gehakt|deelblok|terra
+champignons | Champignons | g |  | groente | Groente & fruit |  | vegan | 22 | 3 |  | (witte |gesneden |kastanje ?)*champignons( wit| gesneden| schoon)* | blik|pot|bonduelle|coroos|hak|heinz
+tomaat | Tomaat | g | 90 | groente | Groente & fruit |  | vegan | 18 | 1 |  | (tros ?)?tomaten( tros)? | blok|gepeld|mutti|heinz|hak|blik
+komkommer | Komkommer | piece | 350 | groente | Groente & fruit |  | vegan | 15 | 1 |  | komkommers? | 
+sla | Sla | g |  | groente | Groente & fruit |  | vegan | 15 | 1 |  | (gesneden )?(ijsbergsla|ijsberg|rucola|veldsla|botersla|kropsla|krulsla|romaine sla)( gesneden| melange| rood| groen)* | 
+prei | Prei | g | 200 | groente | Groente & fruit |  | vegan | 31 | 2 |  | (gesneden |geschoonde )?prei ?(ringen)?( gesneden| geschoond)? | 
+aardappelen | Aardappelen | g | 120 | basis | Groente & fruit |  | vegan | 77 | 2 |  | ((iets |licht )?(kruimige?|vastkokende?) )?(schil)?(aardappel(en|s)?)( (iets |licht )?(kruimig|vastkokend)e?)?|(iets |licht )?(kruimige|vastkokende)|(eigenheimer|bintje|frieslander|opperdoezer|doré|nicola)( aardappel(en|s))? | schijf|puree|kruid
+krieltjes | Krieltjes | g |  | basis | Groente & fruit |  | vegan | 77 | 2 | aardappelen | (gewassen |ongeschilde |mini )*(aardappel)?(krieltjes|krieltje|kriel)( ongeschild| met schil| gewassen| vastkokend)* | rozemarijn|gekruid|knoflook
+citroen | Citroen | piece | 100 | fruit | Groente & fruit |  | vegan | 29 | 1 | limoen | citroen(en)?( net)? | iglo|sap
+limoen | Limoen | piece | 70 | fruit | Groente & fruit |  | vegan | 30 | 1 | citroen | limoen(en)?( net)? | 
+gember | Verse gember | g |  | groente | Groente & fruit |  | vegan | 80 | 2 |  | gember( ?wortel)? | poeder|gemalen|verstegen|silvo|euroma|hero|sushi
+banaan | Banaan | g | 120 | fruit | Groente & fruit |  | vegan | 89 | 1 | appel | (tros ?)?bananen( tros)? | chips|gedroogd
+appel | Appel | g | 150 | fruit | Groente & fruit |  | vegan | 52 | 0 | banaan | (elstar|jonagold|jonagored|junami|royal gala|gala|goudreinetten?)( hand)?( ?appel(s|en|tjes)?)?|(hand)?appel(s|en)( (elstar|jonagold|jonagored|gala|junami))? | 
+rundergehakt | Rundergehakt | g |  | vlees | Vlees & vis |  | meat | 220 | 19 | vegagehakt | (mager )?runder ?gehakt( mager)? | biolog|gekruid|bio
+kipfilet | Kipfilet | g |  | vlees | Vlees & vis |  | meat | 110 | 23 | tofu | (scharrel ?)?kipfilet ?(blokjes|haasjes|haas|reepjes)?( bl| duo| naturel| voordeel)* | gerookt|gekruid|wahid|marhaba|landerij|beleg|vega|plant|min=250
+zalmfilet | Zalmfilet | g |  | vis | Vlees & vis | vis | fish | 200 | 20 | kabeljauw | (atlantische |noorse )?zalm ?(filets?|moot|moten)( naturel| met huid| zonder huid)* | gerookt|kruid
+kabeljauw | Kabeljauwfilet | g |  | vis | Vlees & vis | vis | fish | 80 | 18 | zalmfilet | kabeljauw ?(filets?|haasjes?|haas|moot|moten) | kruid
+vegagehakt | Vegetarisch gehakt | g |  | vega | Vlees & vis | soja,gluten | vegan | 150 | 17 |  | (vegetarische?|plantaardige?|vegan|vega) ?(rul |fijn |runder)?gehakt( rul)?|gehakt (vegetarisch|vegan|plantaardig|vega)|(rul|plant|plant rul|rul vegan|vegan rul) ?gehakt | bal|kruid|mix
+tofu | Tofu | g |  | vega | Vlees & vis | soja | vegan | 120 | 13 |  | (stevige |naturel )?tofu( naturel| blokjes| stevig| firm)* | gerookt|gemarineerd
+ei | Eieren | piece | 60 | zuivel | Zuivel & eieren | ei | vegetarian | 150 | 13 |  | (witte |bruine )?(scharrel ?|vrije ?uitloop ?)?eieren( (wit|bruin|maat|s|m|l|xl))* | min=4|gekookt|kwartel|gevuld|choco|kinder|marsepein|roer
+melk | Halfvolle melk | ml |  | zuivel | Zuivel & eieren | melk | vegetarian | 47 | 3 |  | (lang ?)?(houdbare? )?halfvolle melk( (houdbaar|houd|houdb|uht|lang))* | choco|lactose
+yoghurt | Yoghurt | g |  | zuivel | Zuivel & eieren | melk | vegetarian | 60 | 4 |  | (magere |halfvolle |volle |griekse |turkse |milde |romige )*(stijl )?yoghurt( (griekse?|turkse?|stijl|mager|vol|halfvol|naturel|romig|\d+%|vet))* | aardbei|vanille|drink|kwark|fruit|plant|soja
+kaas | Geraspte kaas | g |  | zuivel | Zuivel & eieren | melk | vegetarian | 370 | 24 |  | geraspte?( (goudse|pasta|pizza|tex mex|cheddar|jong|belegen|jong belegen|emmentaler|mozzarella|italiaanse|oude?|48\+|30\+))* ?kaas( (voor|op|pasta|pizza|jong|belegen|cheddar|mozzarella|emmentaler|oud|goudse|48\+|30\+|en|ovenschotel))*|(pizza|pasta)?kaas (geraspte?|rasp)( (jong|belegen|oud|48\+|30\+|pizza|pasta|mild|goudse))*|(mozzarella|emmentaler|cheddar|goudse|jong belegen|belegen|jong)( kaas)?( (jong|belegen|48\+|30\+))* geraspt|geraspte? (mozzarella|emmentaler|cheddar|jong belegen|belegen|jong|oud)( (48\+|30\+))? | vegan|plant|alternatief|violife
+feta | Feta of witte kaas | g |  | zuivel | Zuivel & eieren | melk | vegetarian | 265 | 15 | kaas | (griekse |originele )?(feta|witte kaas|wittekaas)( (blok|blokjes|griekse|original|dodoni|45%|50%|40%|aop|pdo))* | olie|salade|dip|light|knoflook|kruid
+kookroom | Kookroom | ml |  | zuivel | Zuivel & eieren | melk | vegetarian | 160 | 3 |  | (verse |halfvolle )?(kookroom|room culinair)( (\d+%|light|original|culinair|vet|naturel|houdbaar))* | plant|soja|haver|kokos|vegan|rama|lactose
+boter | Margarine of boter | g |  | zuivel | Zuivel & eieren | melk | vegetarian | 720 | 0 |  | (room ?boter|boter|margarine|bakboter)( (ongezouten|gezouten|wikkel|kuipje|gras|halfvol|classic|original))* | kruiden|koek|pinda|croissant|knoflook
+spaghetti | Spaghetti | g |  | basis | Pasta & rijst | gluten | vegan | 355 | 12 | penne | spaghetti( (n|no|nr|origineel|vlugkokend|naturel|volkoren|halfvolkoren|klasik|classico|classic|\d+))* | lepel|saus|mix|daily chef|vers
+penne | Penne | g |  | basis | Pasta & rijst | gluten | vegan | 355 | 12 | spaghetti | penne( (rigate|rigata|origineel|naturel|volkoren|halfvolkoren|n|no|nr|\d+))* | saus|mix|daily chef|vers|linzen|erwt
+rijst | Witte rijst | g |  | basis | Pasta & rijst |  | vegan | 350 | 7 |  | (witte |snelkook ?|basmati ?|pandan ?|jasmijn ?|surinaamse |langgraan ?|langkorrelige |tover)?rijst( (wit|witte|basmati|pandan|jasmijn|parboiled|snelkook|langgraan|langkorrel|lang|naturel))* | gekookt|saitaku|pannen|magnetron|meergranen|zilvervlies
+mie | Eiermie | g |  | basis | Wereldkeuken | gluten,ei | vegetarian | 350 | 12 |  | (eier ?|tarwe ?)?mie ?(nestjes|nest)?( (fijn|breed|medium|dun|naturel|eier))* | mix|kip|soep|gebakken|cup
+couscous | Couscous | g |  | basis | Pasta & rijst | gluten | vegan | 350 | 12 | rijst | couscous( (naturel|fijn|medium|volkoren))* | mix|groente|kruid|bowl
+wraps | Tortillawraps | piece | 60 | basis | Wereldkeuken | gluten | vegan | 300 | 8 |  | (volkoren |meergranen |witte |tarwe |mais )?(tortilla ?)?wraps?( (naturel|tortillas?|wit|tarwe|volkoren|original|mais|medium|large|meergranen|multigrain|plain))*|(volkoren |tarwe |mais |zachte |soft |flour )?tortillas?( (naturel|wraps?|wit|tarwe|volkoren|original|mais|medium|large|meergranen|zacht|soft|plain))* | min=3|glutenvrij|chips|gevuld|spaanse|omelet|kip
+brood | Volkorenbrood | g | 35 | basis | Brood | gluten | vegan | 235 | 11 |  | (rond |boeren ?|tijger ?|vloer ?|bus ?|knip ?|bake off )?volkoren( ?brood|tijger| tijger| bus| vloer| rond| knip| fijn| grof)*( (heel|half|gesneden|brood|800|400))*|(heel|half) (tijger )?volkoren( ?brood)?( gesneden)? | cracker|bol|biscuit|pasta|barilla|honig|cecco|stok|wrap|pita|knack|toast|glutenvrij
+havermout | Havermout | g |  | basis | Ontbijt | gluten | vegan | 370 | 13 |  | (volkoren )?(havermout|havervlokken)( (grof|fijn|vlokken|volkoren|original|naturel))* | ontbijt|drink|kids|cup
+tomatenblokjes | Tomatenblokjes | g | 400 | kast | Conserven |  | vegan | 22 | 1 |  | (fijn ?gesneden |gehakte |gesneden )tomaten( (in|blik|tomatensap|naturel))*|tomaten ?(blokjes|stukjes)( (naturel|fijn|in|blik|tomatensap))*|tomaten (in )?(blokjes|stukjes)( in tomatensap)?|(tomaten )?polpa( di pomodoro| fine| fijn)? | \bui|knoflook|basilicum|kruid|verse
+tomatenpuree | Tomatenpuree | g | 70 | kast | Conserven |  | vegan | 90 | 4 |  | (dubbel geconcentreerde )?tomatenpuree( (\d+%|naturel|dubbel|geconcentreerd|tube|blikjes?|mini|klein|original|4 pack|2x))* | basilicum|knoflook|kruid
+kidneybonen | Kidneybonen | g | 400 | kast | Conserven |  | vegan | 110 | 7 | kikkererwten | (rode )?kidney ?(bonen|beans)( (rood|naturel|in|water))* | chili|gedroogd|droog|mix
+kikkererwten | Kikkererwten | g | 400 | kast | Conserven |  | vegan | 120 | 7 | kidneybonen | kikkererwten( (naturel|in|water))* | geroosterd|snack|gedroogd|droog|kruid|krokant
+linzen | Linzen | g | 400 | kast | Conserven |  | vegan | 110 | 8 | kikkererwten | (hollandse )?linzen( (naturel|in|water|fijn))* | rode|groene|bruine|gedroogd|droog|chips|soep
+mais | Maïs | g |  | kast | Conserven |  | vegan | 90 | 3 |  | (zoete |suiker ?)?mais ?(korrels)?( (zoet|crisp|crispy|naturel|extra|krokant|zonder|suiker|toegevoegd))* | baby|pop|kolf|chips|cracker|meel|maizena
+kokosmelk | Kokosmelk | ml |  | kast | Wereldkeuken |  | vegan | 170 | 2 |  | kokosmelk( (classic|original|naturel|\d+%|extract|romig))* | light|8%|drink|campina
+currypasta | Rode currypasta | g |  | kast | Wereldkeuken | schaal | fish | 120 | 3 |  | (thaise? )?(rode|red) curry ?(pasta|paste)|(thai )?curry ?(pasta|paste) (rood|red|rode)|kruidenpasta rode curry|(thai )?red curry paste | 
+sojasaus | Sojasaus | ml |  | kast | Wereldkeuken | soja,gluten | vegan | 60 | 8 |  | (zoute |japanse |milde |lichte |donkere |licht zoute )?soja ?saus( (zout|less|salt|minder|naturally|brewed|natuurlijk|gebrouwen|original|licht|donker|japans|naturel))*|ketjap( (manis|asin|medja|sedang|zoet))? | knoflook|sushi|zoet
+olie | Olie | ml |  | kast | Olie & kruiden |  | vegan | 820 | 0 |  | (milde |extra vierge |extra vergine |traditionele |klassieke )?(zonnebloem|olijf|koolzaad|arachide|sla)olie( (mild|extra|vierge|vergine|traditioneel|klassiek|classico|original|di|oliva|pet))* | spray|truffel|knoflook|basilicum|citroen|chili
+bouillon | Groentebouillonblokjes | piece | 10 | kast | Olie & kruiden | selderij | vegan | 230 | 10 |  | groenten? ?bouillon ?(blokjes|tabletten|blokken|blok)?( (naturel|minder|zout|original|tabletten|blokjes|\d+))*|bouillon ?(blokjes|tabletten|blokken|blok)? groenten?( (naturel|minder|zout|original|tabletten|blokjes|\d+))* | min=4|vloeibaar|poeder|pot|pasta|drink|glutenvrij
+italiaanse-kruiden | Italiaanse kruiden | g |  | kast | Olie & kruiden |  | vegan | 270 | 10 |  | (gedroogde )?(italiaanse kruiden|kruiden italiaanse?)( (mix|melange|gedroogd|mengeling))* | vers|diepvries|crouton
+kerrie | Kerriepoeder | g |  | kast | Olie & kruiden | mosterd | vegan | 325 | 14 |  | kerrie ?(poeder)?( (mild|milde|madras|djawa|hot|scherp|malabar|poeder))* | saus
+chilipoeder | Chilipoeder | g |  | kast | Olie & kruiden |  | vegan | 280 | 13 |  | chili ?poeder( (mild|hot|scherp|mexicaans))*|chili(peper)? gemalen | 
+komijn | Gemalen komijn | g |  | kast | Olie & kruiden |  | vegan | 375 | 18 |  | gemalen komijn(zaad|poeder)?|komijn ?(zaad|poeder)? gemalen|komijnpoeder|komijn | plak|48|30\+|20\+|kaas
+pindakaas | Pindakaas | g |  | kast | Ontbijt | pinda | vegan | 630 | 22 |  | (100% )?pindakaas( (naturel|met|stukjes|pinda|pindas|noot|100%|creamy|smeuig|crunchy|original|smooth|fijn|grof|regular))* | choco|light|poeder|honing|caramel|karamel|sambal
+chips | Chips | g |  | snacks | Snacks |  | vegan | 540 | 6 |  | (ribbel ?)?chips (ribbel )?(gezouten )?(naturel|paprika)|(naturel|paprika)( ribbel)? ?chips|(ribbel )?(naturel|paprika) ?(ribbel)?chips | nacho|stapel|linzen|pringles|popchips|groente|kikkererwt|oven|light
+noten | Gemengde noten | g |  | snacks | Snacks | noten,pinda | vegan | 600 | 20 |  | (ongezouten |gezouten |luxe |gemengde |ongebrande |gebrande |naturel )*(noten ?mix|noten ?melange|gemengde noten|mixed nuts)( (ongezouten|gezouten|ongebrand|gebrand|naturel|luxe|geroosterd|ongeroosterd))* | borrel|studenten|rozijn|choco
+cola | Cola | ml |  | drinken | Dranken |  | vegan | 42 | 0 |  | (pepsi |coca )?(cola )*cola( (regular|zero|light|sugar|original|taste|classic|max|no|suiker|suikervrij|fles|pet))*|pepsi( (regular|zero|max|sugar|original))* | cherry|lime|mango|vanil|lemon|snoep|cafeine|siroop
+sinaasappelsap | Sinaasappelsap | ml |  | drinken | Dranken |  | vegan | 43 | 1 |  | (vers |100% |puur |pure |vers geperste? |houdbare? )*sinaasappel ?sap( (met|zonder|vruchtvlees|pulp|vers|geperst|100%|mild|houdbaar|uit|concentraat|puur|extra))* | mango|wortel|aardbei|kids
+koffie | Koffie | g |  | drinken | Koffie & thee |  | vegan |  |  |  | (aroma rood|rood|roodmerk|goud|goudmerk|excellent|dessert|mild|classic|regular|perla|huisblends)?( koffie)? ?(filter ?koffie|snelfilter ?(koffie|maling)?|gemalen koffie|koffie snelfilter(maling)?|filtermaling)( (aroma|rood|roodmerk|goud|goudmerk|mild|classic|regular|dessert|grove|standaard|maling|snelfilter|voordeelpak|donker|intens))*|koffie aroma rood.*|aroma rood( .*)?(filter|maling).* | cups|pads|capsule|bonen|oplos|cafeine|decaf|ijs
+thee | Thee | piece |  | drinken | Koffie & thee |  | vegan |  |  |  | (engelse (melange|thee|blend)|english (blend|breakfast)|earl grey|groene thee|zwarte thee|rooibos|rooibosthee|green tea|ceylon)( (thee|original|naturel|tea|theezakjes|zakjes|puur|kop|pot|voor|eenkops|1|kops|\d+))* | min=10|ijs|ice|citroen|munt|mint|kombucha|citrus|vanil
+vla | Vanillevla | ml |  | toetje | Zuivel & eieren | melk | vegetarian | 95 | 3 | yoghurt | (volle |halfvolle |magere |romige )?(vanille ?vla|vla vanille)( (vol|halfvol|mager|romig))* | plant|soja|choco
+toiletpapier | Toiletpapier | piece |  | huishouden | Huishouden |  | vegan |  |  |  | .*\btoiletpapier\b.* | min=2|vochtig|doekjes|houder|fris|kind
+wasmiddel | Wasmiddel | piece |  | huishouden | Huishouden |  | vegan |  |  |  | .*\b(wasmiddel|waspoeder|wascapsules)\b.* | afwas|vaatwas|toevoeg|doekjes|verzacht|bleek|vlek|geur
+tandpasta | Tandpasta | ml |  | verzorging | Verzorging |  | vegan |  |  |  | .*\btandpasta\b.* | kind|junior|jaar|poets|houder|baby|tabs
+dierenvoer | Kattenvoer | g |  | huisdier | Huisdier |  | meat |  |  |  | .*\b(kattenvoer|kattenbrokken|kattenbrokjes)\b.* | snack|melk|bak
+friet | Diepvriesfriet | g |  | diepvries | Diepvries |  | vegan | 140 | 2 |  | (extra |krokante |vlaamse |franse |hollandse |dunne |oven ?|airfryer ?|traditionele |boeren ?|zaanse |belgische |ras ?|dikke |frituur ?|crispy |super ?crunch |julienne )*(friet|frieten|patat)( (dun|dik|extra|krokant|airfryer|oven|traditioneel|original|classic|naturel|crispy|julienne|\d+))* | zoete|avocado|saus|kruid|verse|zak
+diepvries-spinazie | Diepvriesspinazie | g |  | diepvries | Diepvries |  | vegan | 23 | 3 |  | (diepvries |iglo |ardo )*(blad ?)?spinazie( fijn| in)* (gehakt|deelblokjes|diepvries)( (gehakt|deelblokjes|diepvries|blokjes))*|(diepvries|gehakte|fijn gehakte) ?(blad)?spinazie( (deelblokjes|blokjes))* | creme|crème|a la|kaas|\bhak\b
+vissticks | Vissticks | g |  | diepvries | Diepvries | vis,gluten | fish | 200 | 12 |  | (kabeljauw |koolvis |omega 3 |msc )*vis ?sticks( .{0,20})? | plantaardig|vegan|terra|glutenvrij|mix|rösti
+diepvries-pizza | Diepvriespizza | g |  | diepvries | Diepvries | gluten,melk | vegetarian | 235 | 9 |  | (ristorante|steenoven|casa di mama|die backfrische|original|big americans|traditionale|la mia grande|stone baked)? ?pizza (margherita|mozzarella)( .{0,12})?|(ristorante|steenoven|casa di mama|traditionale) (pizza )?(margherita|mozzarella) | glutenvrij|vers|vegan|pesto
+diepvries-fruit | Diepvriesfruit | g |  | diepvries | Diepvries |  | vegan | 45 | 1 |  | diepvries (blauwe bessen|fruit|aardbeien|frambozen|zomerfruit|rood fruit)|(aardbeien|zomerfruit|frambozen|blauwe bessen|bosvruchten|rood fruit) diepvries | 

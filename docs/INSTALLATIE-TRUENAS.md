@@ -20,11 +20,11 @@ Dit wachtwoord hoef je nergens in te vullen. Bewaar het bestand wel: zonder dit 
 
 Zolang er geen release op GitHub staat, laad je de image uit het meegeleverde bestand:
 
-1. Zet `leon-food-manager-server-0.1.0.tar.gz` op de NAS, bijvoorbeeld in `/mnt/tank/food/exports`.
-2. Voer in de Shell uit: `docker load -i /mnt/tank/food/exports/leon-food-manager-server-0.1.0.tar.gz`
-3. Zet bij stap 4 in de YAML onder de regel `image: ghcr.io/lvos04/food-helper:0.1.0` deze regel met dezelfde inspringing: `pull_policy: never`
+1. Zet `leon-food-manager-server-0.1.1.tar.gz` op de NAS, bijvoorbeeld in `/mnt/tank/food/exports`.
+2. Voer in de Shell uit: `docker load -i /mnt/tank/food/exports/leon-food-manager-server-0.1.1.tar.gz`
+3. Zet bij stap 4 in de YAML onder de regel `image: ghcr.io/lvos04/food-helper:0.1.1` deze regel met dezelfde inspringing: `pull_policy: never`
 
-Wil je dat de NAS de image zelf ophaalt, maak dan op GitHub een release met het label `v0.1.0` en voeg `leon-food-manager.apk` en `latest.json` toe. GitHub bouwt en plaatst de image daarna vanzelf. Zet het pakket daar op openbaar, anders kan de NAS het niet ophalen.
+Wil je dat de NAS de image zelf ophaalt, maak dan op GitHub een release met het label `v0.1.1` en voeg `leon-food-manager.apk` en `latest.json` toe. GitHub bouwt en plaatst de image daarna vanzelf. Zet het pakket daar op openbaar, anders kan de NAS het niet ophalen.
 
 ## 4. App toevoegen
 

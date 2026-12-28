@@ -242,3 +242,15 @@ pub async fn run(app: App) {
         }
     }
 }
+
+/// Los van de planner, want bladeren door duizenden aanbiedingen duurt minuten en mag geen herinnering ophouden.
+pub async fn run_offers(app: App) {
+    let mut t = tokio::time::interval(std::time::Duration::from_secs(60));
+    t.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        t.tick().await;
+        if let Err(e) = crate::prijsprofeet::tick(&app, Utc::now()).await {
+            tracing::error!("aanbiedingen: {}", e.message);
+        }
+    }
+}
