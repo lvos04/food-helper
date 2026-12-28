@@ -13,6 +13,8 @@ use std::sync::OnceLock;
 use uuid::Uuid;
 
 pub const SOURCE: &str = "PrijsProfeet";
+/// Een actieprijs zonder bekende gewone prijs. Hier gaat geen tweede korting overheen.
+pub const DEAL_PRICE: &str = "PrijsProfeet (actieprijs)";
 pub const CREDIT: &str = "Aanbiedingen via PrijsProfeet";
 /// Eigen ketencode en die van PrijsProfeet. Picnic heeft er geen.
 const KEYS: [(&str, &str); 12] = [
@@ -41,6 +43,7 @@ pub struct Promo {
     pub promotional_keywords: Vec<String>,
     pub valid_from: Option<String>,
     pub valid_until: Option<String>,
+    pub valid_until_estimated: Option<bool>,
     pub online_only: Option<bool>,
     pub loyalty_price: Option<f64>,
     pub loyalty_benefit: Option<String>,
@@ -64,6 +67,8 @@ pub struct Deal {
     /// Prijs van één stuk tijdens de actie; leeg als de actie pas vanaf meer stuks geldt.
     pub single: Option<Cents>,
     pub kinds: Vec<(OfferKind, bool)>,
+    /// De actieprijs geldt alleen met klantenkaart.
+    pub card: bool,
     pub from: NaiveDate,
     pub to: NaiveDate,
     pub max_items: Option<i64>,
@@ -84,7 +89,7 @@ fn clean_size(p: &Promo) -> Option<String> {
     if bad.is_match(q) {
         return None;
     }
-    let (size, unit) = parse_size(q, "")?;
+    let (size, unit) = parse_size(q, "").filter(|s| s.0 <= 1_000_000_000)?;
     match (p.unit_price, p.unit.as_deref()) {
         (Some(u), Some(k)) if u > 0.0 => {
             let ok_unit = matches!((unit, k), (Unit::G, "kg") | (Unit::Ml, "L") | (Unit::Piece, "stuk"));
@@ -123,6 +128,15 @@ pub fn deal(chain: &str, p: &Promo) -> Option<Deal> {
         return None;
     }
     let at = NaiveDateTime::parse_from_str(p.extracted_at.trim_end_matches('Z'), "%Y-%m-%dT%H:%M:%S%.f").ok()?.and_utc();
+    // Bedragen buiten elk redelijk bereik zijn een fout in de bron.
+    if [Some(p.price), p.original_price, p.multi_buy_price, p.loyalty_price, p.deposit].into_iter().flatten().any(|v| !(0.0..=10_000.0).contains(&v)) || p.max_per_customer.is_some_and(|m| m > 1000) {
+        return None;
+    }
+    // Een geschatte einddatum is geen zekerheid: dan telt alleen de dag waarop de bron de actie nog zag.
+    let to = if p.valid_until_estimated == Some(true) { to.min(at.with_timezone(&chrono_tz::Europe::Amsterdam).date_naive()) } else { to };
+    if to < from {
+        return None;
+    }
     let price = cents(p.price);
     let regular = p.original_price.map(cents).filter(|o| *o > 0 && *o >= price);
     let size = clean_size(p)?;
@@ -164,6 +178,7 @@ pub fn deal(chain: &str, p: &Promo) -> Option<Deal> {
         regular,
         single,
         kinds,
+        card,
         from,
         to,
         max_items: p.max_per_customer.filter(|m| *m > 0).map(|m| m * n),
@@ -188,13 +203,16 @@ async fn fetch(app: &App, chain: &str) -> Result<Vec<Value>, String> {
     let pause = |ms: u64| tokio::time::sleep(std::time::Duration::from_millis(ms));
     let (mut out, mut seen, mut page, mut tries): (Vec<Value>, HashSet<String>, u64, u32) = (vec![], HashSet::new(), 1, 0);
     loop {
-        let mut q = app.http.get(format!("{}/api/v1/products/promotional/all", app.cfg.prijsprofeet_url.trim_end_matches('/')))
+        // Geen omleidingen volgen: de sleutel en de vraag gaan alleen naar het ingestelde adres.
+        static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
+        let http = HTTP.get_or_init(|| reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(10)).redirect(reqwest::redirect::Policy::none()).build().expect("http"));
+        let mut q = http.get(format!("{}/api/v1/products/promotional/all", app.cfg.prijsprofeet_url.trim_end_matches('/')))
             .query(&[("retailer", key), ("page_size", "100"), ("page", &page.to_string())])
             .header("user-agent", "FoodManager/1.0").timeout(std::time::Duration::from_secs(40));
         if let Some(k) = &app.cfg.prijsprofeet_key {
             q = q.header("x-api-key", k);
         }
-        let r = q.send().await.map_err(|e| e.without_url().to_string())?;
+        let mut r = q.send().await.map_err(|e| e.without_url().to_string())?;
         let st = r.status().as_u16();
         if matches!(st, 429 | 502 | 503 | 504) && tries < 3 {
             tries += 1;
@@ -205,12 +223,24 @@ async fn fetch(app: &App, chain: &str) -> Result<Vec<Value>, String> {
         if st != 200 {
             return Err(format!("De bron gaf foutcode {st}"));
         }
-        let v: Value = r.json().await.map_err(|_| "Antwoord is geen geldige JSON".to_string())?;
+        let mut body = vec![];
+        while let Some(b) = r.chunk().await.map_err(|e| e.without_url().to_string())? {
+            body.extend_from_slice(&b);
+            if body.len() > 10_000_000 {
+                return Err("Antwoord is te groot".into());
+            }
+        }
+        // Een nulteken is geldige JSON, maar de database weigert het.
+        let text = String::from_utf8(body).map_err(|_| "Antwoord is geen geldige tekst".to_string())?.replace("\\u0000", " ");
+        let v: Value = serde_json::from_str(&text).map_err(|_| "Antwoord is geen geldige JSON".to_string())?;
         // Een onbekende keten geeft alles of niets terug: dan klopt de lijst niet meer.
         if !v["retailer_filter"].is_null() {
             return Err("De bron kent deze keten niet meer".into());
         }
         let (total, items) = (v["total"].as_u64().ok_or("Onverwacht antwoord")?, v["products"].as_array().ok_or("Onverwacht antwoord")?);
+        if total == 0 {
+            return Err("De bron gaf een lege lijst".into());
+        }
         for i in items.iter().filter(|i| i["retailer"] == key) {
             if i["product_id"].as_str().is_some_and(|p| seen.insert(p.into())) {
                 out.push(i.clone());
@@ -242,21 +272,54 @@ fn slot(now: DateTime<Utc>) -> DateTime<Utc> {
     [at(d, 18), at(d, 6)].into_iter().find(|t| *t <= now).unwrap_or_else(|| at(d.pred_opt().unwrap(), 18))
 }
 
-/// Eén ronde: haalt op wat aan de beurt is en ruimt op wat ouder is dan 24 uur.
-pub async fn tick(app: &App, now: DateTime<Utc>) -> Res<()> {
-    let mut users: BTreeMap<String, Vec<Uuid>> = BTreeMap::new();
-    for hh in sqlx::query_scalar::<_, Uuid>("select id from households").fetch_all(&app.db).await? {
-        if on(&db::settings(&app.db, hh).await?.0) {
-            for s in db::docs::<Store>(&app.db, hh, "winkel").await?.into_iter().filter(|s| s.active && KEYS.iter().any(|k| k.0 == s.chain)) {
-                let v = users.entry(s.chain).or_default();
-                if !v.contains(&hh) {
-                    v.push(hh);
-                }
+/// Wat een huishouden nu in beeld hoort te hebben. Wijkt dat af van de laatste keer toepassen, dan moet het opnieuw.
+async fn stamp(app: &App, chains: &[String]) -> Res<String> {
+    Ok(sqlx::query_scalar::<_, Option<String>>("select string_agg(concat_ws('|', chain, fetched_at, items, error), ';' order by chain) from promo_chains where chain = any($1)").bind(chains).fetch_one(&app.db).await?.unwrap_or_default())
+}
+
+/// Actieve ketens van een huishouden; leeg als de bron uit staat.
+async fn wanted(app: &App, hh: Uuid) -> Res<Vec<String>> {
+    if !on(&db::settings(&app.db, hh).await?.0) {
+        return Ok(vec![]);
+    }
+    let c: std::collections::BTreeSet<String> = db::docs::<Store>(&app.db, hh, "winkel").await?.into_iter().filter(|s| s.active).map(|s| s.chain).collect();
+    Ok(c.into_iter().collect())
+}
+
+/// Voorwaarden van de bron: een aanbieding staat hooguit 24 uur na ophalen in beeld. Een uur marge, omdat ophalen even duurt.
+async fn purge(app: &App, now: DateTime<Utc>) -> Res<bool> {
+    let n = sqlx::query("with o as (update promo_chains set items=0 where fetched_at < $1 and items > 0 returning chain) delete from promo_items where chain in (select chain from o)").bind(now - Duration::hours(23)).execute(&app.db).await?;
+    Ok(n.rows_affected() > 0)
+}
+
+/// Past toe bij elk huishouden waar iets veranderde, ook als dat eerder mislukte. Eén huishouden houdt de rest niet op.
+async fn apply_changed(app: &App, now: DateTime<Utc>) -> Res<()> {
+    let mut failed = None;
+    for (hh, last) in sqlx::query_as::<_, (Uuid, String)>("select id, coalesce((select stamp from promo_applied where household_id = id), '') from households").fetch_all(&app.db).await? {
+        let r = async {
+            if stamp(app, &wanted(app, hh).await?).await? != last {
+                apply(app, hh, now).await?;
             }
+            Ok(())
+        };
+        if let Err(e) = r.await {
+            failed = Some(e);
         }
     }
-    let mut touched: std::collections::BTreeSet<Uuid> = Default::default();
-    for (chain, hhs) in &users {
+    failed.map_or(Ok(()), Err)
+}
+
+/// Eén ronde: ruimt op wat te oud is en haalt op wat aan de beurt is.
+pub async fn tick(app: &App, now: DateTime<Utc>) -> Res<()> {
+    let start = std::time::Instant::now();
+    let clock = || now + Duration::from_std(start.elapsed()).unwrap_or_default();
+    purge(app, now).await?;
+    apply_changed(app, now).await?;
+    let mut chains: std::collections::BTreeSet<String> = Default::default();
+    for hh in sqlx::query_scalar::<_, Uuid>("select id from households").fetch_all(&app.db).await? {
+        chains.extend(wanted(app, hh).await?.into_iter().filter(|c| KEYS.iter().any(|k| k.0 == c)));
+    }
+    for chain in &chains {
         // Eén proces tegelijk pakt een keten; na een fout een half uur wachten.
         let mine: Option<String> = sqlx::query_scalar(
             "insert into promo_chains (chain, tried_at) values ($1,$2) on conflict (chain) do update set tried_at=$2
@@ -265,26 +328,19 @@ pub async fn tick(app: &App, now: DateTime<Utc>) -> Res<()> {
         if mine.is_none() {
             continue;
         }
-        match fetch(app, chain).await {
-            Ok(items) => store(app, chain, &items, now).await?,
-            Err(e) => {
-                tracing::warn!("aanbiedingen {chain}: {e}");
-                sqlx::query("update promo_chains set error=$2 where chain=$1").bind(chain).bind(&e).execute(&app.db).await?;
-            }
+        let r = match fetch(app, chain).await {
+            Ok(items) => store(app, chain, &items, now).await.map_err(|e| format!("Opslaan mislukt: {}", e.message)),
+            Err(e) => Err(e),
+        };
+        if let Err(e) = r {
+            tracing::warn!("aanbiedingen {chain}: {e}");
+            sqlx::query("update promo_chains set error=$2 where chain=$1").bind(chain).bind(&e).execute(&app.db).await?;
         }
-        touched.extend(hhs);
-    }
-    // Voorwaarden van de bron: een prijs geldt hooguit 24 uur na ophalen als actueel.
-    let old: Vec<String> = sqlx::query_scalar("with o as (select chain from promo_chains where fetched_at < $1), d as (delete from promo_items where chain in (select chain from o) returning chain) select distinct chain from d")
-        .bind(now - Duration::hours(24)).fetch_all(&app.db).await?;
-    old.iter().filter_map(|c| users.get(c)).for_each(|h| touched.extend(h));
-    let mut failed = None;
-    for hh in touched {
-        if let Err(e) = apply(app, hh, now).await {
-            failed = Some(e);
+        if purge(app, clock()).await? {
+            apply_changed(app, clock()).await?;
         }
     }
-    failed.map_or(Ok(()), Err)
+    apply_changed(app, clock()).await
 }
 
 /// Nu ophalen in plaats van bij het volgende moment.
@@ -296,12 +352,9 @@ pub async fn refresh(app: &App) -> Res<()> {
 /// Zet de aanbiedingen over naar één huishouden. Eigen acties, etiketcontroles en nieuwere prijzen blijven staan.
 pub async fn apply(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
     let (settings, _) = db::settings(&app.db, hh).await?;
-    let mut chains: Vec<String> = db::docs::<Store>(&app.db, hh, "winkel").await?.into_iter().filter(|s| s.active).map(|s| s.chain).collect();
-    chains.sort();
-    chains.dedup();
-    if !on(&settings) {
-        chains.clear();
-    }
+    let chains = wanted(app, hh).await?;
+    // Vóór het lezen vastleggen: komt er intussen iets nieuws, dan volgt nog een ronde.
+    let mark = stamp(app, &chains).await?;
     let rows: Vec<(String, Value)> = sqlx::query_as("select chain, data from promo_items where chain = any($1) order by chain, ext_id").bind(&chains).fetch_all(&app.db).await?;
     let mut total: BTreeMap<String, usize> = BTreeMap::new();
     let mut deals: Vec<(String, Deal)> = vec![];
@@ -357,9 +410,11 @@ pub async fn apply(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
             (Some(r), _) if newer => set(&mut p, r, d.at, None, SOURCE),
             (Some(_), _) => {}
             (None, Some(s)) => match base {
-                Some(b) if b > s => kinds.push((OfferKind::UnitPrice { cents: s }, false)),
+                Some(b) if b > s => kinds.push((OfferKind::UnitPrice { cents: s }, d.card)),
                 Some(_) => {}
-                None => set(&mut p, s, d.at, Some((d.from, d.to)), "PrijsProfeet (actieprijs)"),
+                None if newer && !d.card => set(&mut p, s, d.at, Some((d.from, d.to)), DEAL_PRICE),
+                // Een nieuwere eigen prijs blijft staan, en een kaartprijs is geen prijs voor iedereen.
+                None => continue,
             },
             // Alleen een bedrag voor meer stuks: zonder gewone prijs valt er niets te rekenen.
             (None, None) if base.is_none() => continue,
@@ -388,6 +443,11 @@ pub async fn apply(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
     let mut tx = app.db.begin().await?;
     // Wat deze ronde niet terugkomt, is niet meer bevestigd en telt als schatting.
     sqlx::query("update products set estimated=true where household_id=$1 and starts_with(price_source, $2)").bind(hh).bind(SOURCE).execute(&mut *tx).await?;
+    if !on(&settings) {
+        // Uit is uit: ook de prijzen uit deze bron verdwijnen.
+        sqlx::query("delete from prices where household_id=$1 and starts_with(source, $2)").bind(hh).bind(SOURCE).execute(&mut *tx).await?;
+        sqlx::query("update products set price_cents=null, price_at=null, price_source='', data = data || '{\"valid_from\":null,\"valid_until\":null}' where household_id=$1 and starts_with(price_source, $2)").bind(hh).bind(SOURCE).execute(&mut *tx).await?;
+    }
     for (id, regular) in &changed {
         let p = &mine[id];
         if p.price_source.starts_with(SOURCE) {
@@ -396,6 +456,7 @@ pub async fn apply(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
     }
     sqlx::query("delete from docs where household_id=$1 and kind='actie' and data->>'source'=$2").bind(hh).bind(SOURCE).execute(&mut *tx).await?;
     sqlx::query("insert into docs (household_id, kind, id, data) select $1, 'actie', (d->>'id')::uuid, d from unnest($2::jsonb[]) as t(d) on conflict do nothing").bind(hh).bind(&offers).execute(&mut *tx).await?;
+    sqlx::query("insert into promo_applied values ($1,$2) on conflict (household_id) do update set stamp=excluded.stamp").bind(hh).bind(&mark).execute(&mut *tx).await?;
     db::changed(&mut *tx, hh, "prijzen", "prijsprofeet").await?;
     tx.commit().await?;
 
@@ -416,6 +477,10 @@ pub async fn apply(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
         if !errors.is_empty() {
             sources::status(app, hh, SOURCE, Err(errors.join(" "))).await?;
         }
+    }
+    // Wat hier wegviel, kan in de andere bron nog een goede prijs hebben.
+    if settings.integrations.get("checkjebon") == Some(&true) {
+        return sources::apply_checkjebon(app, hh, now).await.map(|_| ());
     }
     crate::jobs::after_prices(app, hh, now).await
 }

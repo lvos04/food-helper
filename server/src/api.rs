@@ -683,12 +683,8 @@ async fn put_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>,
             replan_quietly(&app, u.hh, "eter gewijzigd").await;
         }
         "winkel" => {
-            if w.settings.integrations.get("checkjebon") == Some(&true) {
-                sources::apply_checkjebon(&app, u.hh, Utc::now()).await?;
-            }
-            if prijsprofeet::on(&w.settings) {
-                prijsprofeet::apply(&app, u.hh, Utc::now()).await?;
-            }
+            // Neemt ook de openbare webprijzen mee als die aan staan.
+            prijsprofeet::apply(&app, u.hh, Utc::now()).await?;
             replan_quietly(&app, u.hh, "winkel gewijzigd").await
         }
         "favoriet" | "actie" | "extra" | "artikel" => reprice_quietly(&app, u.hh, "lijst gewijzigd").await,
@@ -717,7 +713,10 @@ async fn delete_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid
             recheck(&app, u.hh, Utc::now()).await?;
             replan_quietly(&app, u.hh, "eter verwijderd").await
         }
-        "winkel" => replan_quietly(&app, u.hh, "gewijzigd").await,
+        "winkel" => {
+            prijsprofeet::apply(&app, u.hh, Utc::now()).await?;
+            replan_quietly(&app, u.hh, "gewijzigd").await
+        }
         "favoriet" | "actie" | "extra" => reprice_quietly(&app, u.hh, "lijst gewijzigd").await,
         "dag" => day_changed(&app, u.hh, serde_json::from_value(old["date"].clone())?).await?,
         _ => {}

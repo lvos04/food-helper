@@ -1163,6 +1163,8 @@ fn a07_productnamen_worden_goed_herkend() {
         ("Page Puur vochtig toiletpapier", ""), ("Senseo Cappuccino koffiepads", ""), ("Campina Vanille yoghurt", ""), ("AH Jonge bladsla met rucola", ""),
         ("Jumbo's Dip met Feta 130 g", ""), ("Silvo Uienpoeder", ""), ("Iglo Spinazie à la crème", ""), ("Hak Spinazie 330 g", ""), ("Alesie Rijstolie 1L", ""),
         ("Ducros Knoflook", ""), ("Cesar 10+ Senior Kip & Rijst Hondenvoer", ""), ("Bananenchips", ""),
+        // Vlees, vis en zuivel nooit door elkaar met plantaardig of vegetarisch.
+        ("Pizza mozzarella salami", ""), ("Pizza margherita prosciutto", ""), ("Pizza mozzarella tonno", ""), ("Vivera Kipfilet reepjes", ""), ("Garden Gourmet Kipfiletreepjes", ""), ("Alpro Yoghurt naturel", ""),
     ] {
         assert_eq!(of(name), want, "{name}");
     }

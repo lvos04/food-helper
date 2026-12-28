@@ -19,6 +19,11 @@ create table promo_chains (
   items int not null default 0,
   error text
 );
+-- Per huishouden de stand die het laatst is overgenomen.
+create table promo_applied (
+  household_id uuid primary key references households(id) on delete cascade,
+  stamp text not null
+);
 create index on docs (household_id) where kind = 'actie';
 -- Wie openbare webprijzen aan had staan, krijgt ook de aanbiedingen. Uit te zetten bij Instellingen.
 update households set settings = jsonb_set(settings, '{integrations,prijsprofeet}', settings->'integrations'->'checkjebon')

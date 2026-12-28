@@ -67,6 +67,11 @@ impl Priced {
     }
 }
 
+/// Een actieprijs zonder bekende gewone prijs is al de korting; alleen een nog lagere vaste prijs mag eroverheen.
+fn fits(o: &Offer, p: &Product) -> bool {
+    o.product_ids.contains(&p.id) && (matches!(o.kind, OfferKind::UnitPrice { .. }) || p.price_source != crate::prijsprofeet::DEAL_PRICE)
+}
+
 /// Prijst een mand. Acties stapelen nooit: de voordeligste actie claimt eerst haar artikelen.
 pub fn price_basket(items: &[(&Product, i64)], offers: &[Offer], c: &Ctx) -> Priced {
     let mut out = Priced::default();
@@ -77,14 +82,14 @@ pub fn price_basket(items: &[(&Product, i64)], offers: &[Offer], c: &Ctx) -> Pri
         out.deposit += p.deposit_cents * n;
         left.push((p, *n, u));
     }
-    let mut open: Vec<&Offer> = offers.iter().filter(|o| applies(o, c) && left.iter().any(|l| o.product_ids.contains(&l.0.id))).collect();
+    let mut open: Vec<&Offer> = offers.iter().filter(|o| applies(o, c) && left.iter().any(|l| fits(o, l.0))).collect();
     loop {
         let best = open
             .iter()
             .enumerate()
             .map(|(i, o)| {
                 let units: Vec<Cents> =
-                    left.iter().filter(|l| o.product_ids.contains(&l.0.id)).flat_map(|l| std::iter::repeat_n(l.2, l.1 as usize)).collect();
+                    left.iter().filter(|l| fits(o, l.0)).flat_map(|l| std::iter::repeat_n(l.2, l.1 as usize)).collect();
                 (discount(&o.kind, o.max_items, &units), i)
             })
             .max_by_key(|x| (x.0, std::cmp::Reverse(x.1)));
@@ -94,7 +99,7 @@ pub fn price_basket(items: &[(&Product, i64)], offers: &[Offer], c: &Ctx) -> Pri
         }
         let o = open.remove(i);
         out.discount += d;
-        let mine: Vec<usize> = (0..left.len()).filter(|&k| left[k].1 > 0 && o.product_ids.contains(&left[k].0.id)).collect();
+        let mine: Vec<usize> = (0..left.len()).filter(|&k| left[k].1 > 0 && fits(o, left[k].0)).collect();
         let value: Cents = mine.iter().map(|&k| left[k].1 * left[k].2).sum();
         let mut rest = d;
         for (j, &k) in mine.iter().enumerate() {

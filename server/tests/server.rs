@@ -257,7 +257,7 @@ fn f092_gedeelde_rekenvoorbeelden_voor_android() {
         let items: Vec<(&Product, i64)> = ps.iter().map(|p| (p, 1 + rnd(5) as i64)).collect();
         let day: NaiveDate = "2027-01-03".parse().unwrap();
         let offers: Vec<Offer> = (0..rnd(4)).map(|i| Offer { id: Uuid::from_u128(100 + i as u128), chain: "ah".into(), store_id: None, product_ids: ps.iter().filter(|_| rnd(2) == 0).map(|p| p.id).collect(), kind: kinds[rnd(6) as usize].clone(), valid_from: day, valid_to: day, needs_card: false, max_items: (rnd(3) == 0).then(|| 1 + rnd(4) as i64), private_to: None, confirmed: true }).collect();
-        let t = pricing::price_basket(&items, &offers, &pricing::Ctx { date: day, store: &store, cards: &Default::default(), profiles: &[] });
+        let t = lfm::domain::pricing::price_basket(&items, &offers, &lfm::domain::pricing::Ctx { date: day, store: &store, cards: &Default::default(), profiles: &[] });
         out.push(json!({"items": items.iter().map(|(p, n)| json!({"product_id": p.id, "unit_cents": p.price_cents, "deposit_each": p.deposit_cents, "count": n})).collect::<Vec<_>>(), "offers": offers, "total": t.total()}));
     }
     let f = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/mand.json");
@@ -1729,4 +1729,139 @@ async fn a07_verse_prijs_gaat_voor_oude_lage_prijs() {
     let w = a.plan().await;
     let plan = w["plan"]["advice"]["plans"].as_array().unwrap().iter().find(|p| p["chain"] == "ah" || p["store_name"] == "Albert Heijn").unwrap();
     assert!(plan["stale"].as_array().unwrap().is_empty(), "{}", plan["stale"]);
+}
+
+#[test]
+fn a07_schatting_kaartprijs_en_onzin_uit_de_bron() {
+    let d = Utc::now().date_naive();
+    // PLUS noemt geen einddatum; de bron schat die. Alleen de dag van de laatste controle is dan zeker.
+    assert_eq!(deal("ah", json!({"valid_until_estimated": true})).unwrap().to, d);
+    assert!(deal("ah", json!({"valid_until_estimated": true, "promotion_status": "upcoming", "valid_from": d + Days::new(2)})).is_none());
+    assert!(deal("ah", json!({})).unwrap().card);
+    for e in [json!({"original_price": 1e17}), json!({"price": 1e300}), json!({"max_per_customer": i64::MAX}), json!({"deposit": -1.0}), json!({"loyalty_price": 1e12})] {
+        assert!(deal("ah", e.clone()).is_none(), "{e}");
+    }
+}
+
+/// Eén pak voor 60 cent zonder van-prijs.
+fn single(edit: Value) -> Value {
+    let mut v = promo(json!({"multi_buy_quantity": null, "multi_buy_price": null, "card_required": null, "original_price": null, "promotional_keywords": []}));
+    v.as_object_mut().unwrap().extend(edit.as_object().unwrap().clone());
+    v
+}
+async fn offers_on(rows: Vec<Value>) -> (Rows, Srv, Dev) {
+    let (st, url) = fake_prices(rows).await;
+    let s = start(|c| { c.prijsprofeet_url = url; c.prijsprofeet_pause_ms = 0; }).await;
+    let a = first_user(&s).await;
+    stores(&a).await;
+    a.settings(|x| x["integrations"]["prijsprofeet"] = json!(true)).await;
+    (st, s, a)
+}
+async fn spaghetti(a: &Dev) -> Vec<Value> {
+    a.get("/products?group=spaghetti&chain=ah").await["products"].as_array().unwrap().clone()
+}
+async fn auto_offers(a: &Dev) -> Vec<Value> {
+    a.get("/docs/actie").await.as_array().unwrap().iter().map(|d| d["data"].clone()).filter(|d| d["source"] == "PrijsProfeet").collect()
+}
+
+#[tokio::test]
+async fn a07_kaartprijs_zonder_gewone_prijs_geldt_niet_voor_iedereen() {
+    let (_, s, a) = offers_on(vec![single(json!({"card_required": "Bonuskaart"}))]).await;
+    lfm::prijsprofeet::tick(&s.app, Utc::now()).await.unwrap();
+    assert!(spaghetti(&a).await.is_empty() && auto_offers(&a).await.is_empty());
+}
+
+#[tokio::test]
+async fn a07_eigen_nieuwere_prijs_blijft_en_korting_telt_niet_dubbel() {
+    let (_, s, a) = offers_on(vec![single(json!({}))]).await;
+    let d = Utc::now().date_naive();
+    let (c, v) = import(&a, format!("store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at,group,allergens\nah,winkel,wi900001/ah-spaghetti,AH Spaghetti,500,g,120,{d},{},test,{},spaghetti,\n", d + Days::new(5), Utc::now().to_rfc3339())).await;
+    assert_eq!(c, 200, "{v}");
+    lfm::prijsprofeet::tick(&s.app, Utc::now()).await.unwrap();
+    assert_eq!(spaghetti(&a).await[0]["price_cents"], 120);
+
+    let st = lfm::domain::Store { id: Uuid::new_v4(), chain: "ah".into(), ..Default::default() };
+    let p = lfm::domain::Product { id: Uuid::new_v4(), chain: "ah".into(), price_cents: Some(60), price_source: lfm::prijsprofeet::DEAL_PRICE.into(), ..Default::default() };
+    let o = |k: Value| serde_json::from_value::<lfm::domain::Offer>(json!({"id": Uuid::new_v4(), "chain": "ah", "store_id": null, "product_ids": [p.id], "kind": k, "valid_from": d, "valid_to": d, "needs_card": false, "max_items": null, "private_to": null, "confirmed": true})).unwrap();
+    let cards = Default::default();
+    let ctx = lfm::domain::pricing::Ctx { date: d, store: &st, cards: &cards, profiles: &[] };
+    assert_eq!(lfm::domain::pricing::price_basket(&[(&p, 1)], &[o(json!({"type": "percent_off", "pct": 50}))], &ctx).total(), 60);
+    assert_eq!(lfm::domain::pricing::price_basket(&[(&p, 1)], &[o(json!({"type": "unit_price", "cents": 50}))], &ctx).total(), 50);
+}
+
+#[tokio::test]
+async fn a07_lege_lijst_of_rare_tekens_houden_de_rest_niet_tegen() {
+    let jumbo = |n: &str| promo(json!({"product_id": "j1", "base_product_id": "jumbo_900002DS", "name": n, "ean": null, "retailer": "jumbo", "card_required": null, "product_url": "https://www.jumbo.com/producten/jumbo-penne-500-g-900002DS"}));
+    let (st, s, a) = offers_on(vec![promo(json!({"brand": "A\u{0}H"})), jumbo("Jumbo Penne 500 g")]).await;
+    let now = Utc::now();
+    lfm::prijsprofeet::tick(&s.app, now).await.unwrap();
+    assert_eq!(auto_offers(&a).await.len(), 2, "een nulteken breekt de ronde niet af");
+    st.lock().unwrap().0.clear();
+    lfm::prijsprofeet::tick(&s.app, now + Duration::hours(13)).await.unwrap();
+    assert_eq!(auto_offers(&a).await.len(), 2, "een lege lijst wist niets");
+    assert!(a.get("/sources").await["sources"].to_string().contains("lege lijst"));
+}
+
+#[tokio::test]
+async fn a07_uitzetten_of_winkel_weg_ruimt_alles_op() {
+    let (_, s, a) = offers_on(vec![promo(json!({}))]).await;
+    let hh = a.hh(&s.app).await;
+    let now = Utc::now();
+    let day = |n| now - Duration::days(n);
+    let item = sources::CatItem { chain: "ah".into(), ext: "wi900001/ah-spaghetti".into(), name: "AH Spaghetti".into(), size: "500 g".into(), cents: 110 };
+    sources::store_catalog(&s.app, &[item], &[("ah".to_string(), day(2))].into()).await.unwrap();
+    sources::apply_checkjebon(&s.app, hh, now).await.unwrap();
+    lfm::prijsprofeet::tick(&s.app, now).await.unwrap();
+    assert_eq!(spaghetti(&a).await[0]["price_cents"], 120);
+    a.settings(|x| { x["integrations"]["prijsprofeet"] = json!(false); x["integrations"]["checkjebon"] = json!(true); }).await;
+    let p = spaghetti(&a).await;
+    assert_eq!((p.len(), p[0]["price_cents"].as_i64(), p[0]["price_source"].as_str(), p[0]["estimated"].as_bool()), (1, Some(110), Some("Checkjebon (webprijs)"), Some(false)), "de andere bron neemt het over");
+    let left: i64 = sqlx::query_scalar("select count(*) from prices where household_id=$1 and source like 'PrijsProfeet%'").bind(hh).fetch_one(&s.app.db).await.unwrap();
+    assert_eq!(left, 0);
+
+    a.settings(|x| x["integrations"]["prijsprofeet"] = json!(true)).await;
+    assert_eq!(auto_offers(&a).await.len(), 1, "opnieuw aan");
+    for d in a.get("/docs/winkel").await.as_array().unwrap() {
+        a.call("DELETE", &format!("/docs/winkel/{}", d["id"].as_str().or(d["data"]["id"].as_str()).unwrap()), None).await;
+    }
+    assert!(auto_offers(&a).await.is_empty(), "zonder winkel geen aanbiedingen");
+}
+
+#[tokio::test]
+async fn a07_na_24_uur_weg_ook_als_de_bron_blijft_hangen() {
+    let (st, s, a) = offers_on(vec![promo(json!({}))]).await;
+    let now = Utc::now();
+    lfm::prijsprofeet::tick(&s.app, now).await.unwrap();
+    assert_eq!(auto_offers(&a).await.len(), 1);
+    st.lock().unwrap().1 = 503;
+    // De bron vraagt om te wachten; ondertussen moet het oude al weg zijn.
+    let app = s.app.clone();
+    let t = tokio::spawn(async move { lfm::prijsprofeet::tick(&app, now + Duration::hours(24)).await });
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    assert!(!t.is_finished() && auto_offers(&a).await.is_empty());
+    t.abort();
+}
+
+#[tokio::test]
+async fn a07_verkeerd_ingedeelde_producten_van_vroeger_verdwijnen_uit_de_soort() {
+    let s = start(|_| {}).await;
+    let a = first_user(&s).await;
+    stores(&a).await;
+    let hh = a.hh(&s.app).await;
+    let now = Utc::now();
+    let mut c = s.app.db.acquire().await.unwrap();
+    // Zo stond het er na 0.1.0: vleeswaren bij de kruiden, met de datum van het bestand.
+    let old = |ext: &str, name: &str, group: &str| lfm::domain::Product { id: Uuid::new_v4(), chain: "ah".into(), external_id: Some(ext.into()), name: name.into(), group: group.into(), size: 100_000, price_cents: Some(50), price_at: Some(now), price_source: "Checkjebon (webprijs)".into(), ..Default::default() };
+    for p in [old("wi1/x", "AH Kipfilet Italiaanse kruiden", "italiaanse-kruiden"), old("wi2/x", "Verdwenen spaghetti", "spaghetti")] {
+        db::save_product(&mut c, hh, &p, true).await.unwrap();
+    }
+    drop(c);
+    let item = |e: &str, n: &str| sources::CatItem { chain: "ah".into(), ext: e.into(), name: n.into(), size: "100 g".into(), cents: 75 };
+    sources::store_catalog(&s.app, &[item("wi1/x", "AH Kipfilet Italiaanse kruiden"), item("wi3/x", "AH Italiaanse kruiden")], &Default::default()).await.unwrap();
+    sources::apply_checkjebon(&s.app, hh, now).await.unwrap();
+    let ps = db::products(&s.app.db, hh).await.unwrap();
+    let find = |e: &str| ps.iter().find(|p| p.external_id.as_deref() == Some(e)).unwrap();
+    assert_eq!((find("wi1/x").group.as_str(), find("wi1/x").price_at), ("", None));
+    assert_eq!((find("wi3/x").group.as_str(), find("wi3/x").price_at), ("italiaanse-kruiden", None));
+    assert!(find("wi2/x").estimated);
 }

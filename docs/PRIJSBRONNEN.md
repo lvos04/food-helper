@@ -12,11 +12,12 @@ Onderzocht op 28 december 2026. De app geeft alleen winkeladvies als elke prijs 
 | PrijsProfeet | Openbare gegevensdienst, gratis en zonder sleutel, automatisch twee keer per dag | Ja, met de echte dienst beproefd | Alleen producten die **in de aanbieding** zijn, met actieprijs, geldigheidsdagen en hun normale prijs. Niet het hele schap. Geen allergenen. |
 | Checkjebon | Openbare prijslijst (MIT-licentie), automatisch per dag | Inlezen werkt met de echte lijst | Geen aanbiedingen en geen allergenen. Voor het laatst bijgewerkt op 12 december 2026 en telt daarom nu als **verouderd**. |
 
-Beide automatische bronnen staan aan bij een nieuw huishouden en zijn uit te zetten bij Instellingen. Een bestaand huishouden dat Checkjebon had uitgezet, houdt ook PrijsProfeet uit.
+Beide automatische bronnen staan aan bij een nieuw huishouden en zijn uit te zetten bij Instellingen. Zet je PrijsProfeet uit, dan verdwijnen ook de prijzen en aanbiedingen daaruit. Een bestaand huishouden dat Checkjebon had uitgezet, houdt ook PrijsProfeet uit.
 
 ## Wat automatisch gaat en wat niet
 
 - **Aanbiedingen: automatisch.** De server haalt ze op rond 6:30 en 18:30, alleen voor je eigen winkels. Elke actie heeft een begin- en einddatum en telt alleen mee op die dagen.
+- **PLUS: alleen de dag zelf.** PLUS noemt geen einddatum en de bron schat die. De app telt zo'n actie daarom alleen mee op de dag van de laatste controle, niet voor een latere boodschappendag.
 - **Normale prijs van producten in de actie: automatisch**, uit dezelfde bron.
 - **Normale prijs van de rest van het schap: maar deels.** Dat hangt af van Checkjebon. Staat die stil, dan zijn de prijzen wel te zien, maar tellen ze niet als actueel.
 
@@ -40,7 +41,7 @@ In de geschiedenis van het bestand zijn Albert Heijn, Hoogvliet en PLUS al meer 
 ### Voorwaarden van PrijsProfeet
 
 - Een lijst met lopende aanbiedingen mag een paar keer per dag worden opgehaald. De app houdt zich aan de grens van 30 verzoeken per minuut.
-- Een aanbieding wordt hooguit 24 uur na het ophalen getoond. Lukt ophalen langer niet, dan verdwijnen de aanbiedingen en zegt de app waarom.
+- Een aanbieding wordt hooguit 24 uur na het ophalen getoond; de app ruimt na 23 uur op. Lukt ophalen langer niet, dan verdwijnen de aanbiedingen en zegt de app waarom.
 - Op elk scherm staat een zichtbare verwijzing naar prijsprofeet.nl.
 - De gegevens zijn voor eigen gebruik en worden niet doorgegeven.
 

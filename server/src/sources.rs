@@ -349,7 +349,7 @@ pub fn match_catalog(items: &[CatItem], most: usize) -> Vec<(String, Milli, Unit
     let mut chains: BTreeMap<&str, Vec<&CatItem>> = BTreeMap::new();
     items.iter().for_each(|i| chains.entry(&i.chain).or_default().push(i));
     for list in chains.values() {
-        let list: Vec<(crate::domain::catalog::Plain, &CatItem)> = list.iter().map(|i| (crate::domain::catalog::plain(&i.name), *i)).collect();
+        let list: Vec<(Plain, &CatItem)> = list.iter().map(|i| (plain(&i.name), *i)).collect();
         for (slug, m) in &c.matchers {
             let ing = &c.ingredients[slug];
             let mut hits: Vec<(f64, Milli, Unit, &CatItem)> = list
@@ -381,20 +381,43 @@ pub async fn apply_checkjebon(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<Va
     chains.sort();
     chains.dedup();
     let (items, dates) = load_catalog(app, &chains).await?;
-    let hits = tokio::task::spawn_blocking(move || match_catalog(&items, 4)).await.map_err(|e| ApiError::new(500, "bron", e.to_string()))?;
+    let max_age = db::settings(&app.db, hh).await?.0.max_price_age_days;
+    let (hits, items) = tokio::task::spawn_blocking(move || (match_catalog(&items, 4), items)).await.map_err(|e| ApiError::new(500, "bron", e.to_string()))?;
     let key = |chain: &str, ext: &str| (chain.to_string(), pkey(chain, ext).unwrap_or_else(|| ext.to_string()));
     let known = db::products(&app.db, hh).await?;
+    let known: Vec<Product> = known.into_iter().filter(|p| chains.contains(&p.chain)).collect();
+    let mut kept: Vec<Product> = known.iter().filter(|p| p.price_source == CHECKJEBON).cloned().collect();
     let old: HashMap<(String, String), Product> = known.into_iter().filter_map(|p| Some((key(&p.chain, p.external_id.as_deref()?), p))).collect();
     let c = catalog();
     let mut per: BTreeMap<String, std::collections::BTreeSet<String>> = chains.iter().map(|c| (c.clone(), Default::default())).collect();
     let mut tx = app.db.begin().await?;
+    // Producten van eerder die nu niet bij de voordeligste horen: wel de prijs bijwerken, maar niet meer bij een verkeerde soort laten staan.
+    let now_at: HashMap<(String, String), &CatItem> = items.iter().map(|i| (key(&i.chain, &i.ext), i)).collect();
+    let hit: std::collections::HashSet<(String, String)> = hits.iter().map(|h| key(&h.3.chain, &h.3.ext)).collect();
+    for p in kept.iter_mut() {
+        let k = key(&p.chain, p.external_id.as_deref().unwrap_or(""));
+        if hit.contains(&k) {
+            continue;
+        }
+        match now_at.get(&k) {
+            Some(i) => (p.price_cents, p.price_at) = (Some(i.cents), dates.get(&p.chain).copied()),
+            None => p.estimated = true,
+        }
+        let n = plain(&p.name);
+        if p.allergens.is_none() && c.matchers.iter().any(|(g, m)| *g == p.group && !m.hit(&n)) {
+            p.group = String::new();
+        }
+        db::save_product(&mut tx, hh, p, true).await?;
+    }
     for (slug, size, unit, i) in &hits {
         per.entry(i.chain.clone()).or_default().insert(slug.clone());
         let ing = &c.ingredients[slug];
         let mut p = old.get(&key(&i.chain, &i.ext)).cloned().unwrap_or_else(|| Product { id: Uuid::new_v4(), ..Default::default() });
         let at = dates.get(&i.chain).copied();
         // Elke nieuwere prijs uit een andere bron wint: eigen invoer, bon, CSV of een aanbieding.
-        if p.price_cents.is_some() && p.price_source != CHECKJEBON && p.price_at.is_some() && (at.is_none() || p.price_at > at) {
+        // Een aanbieding die voorbij is, wint niet van een prijs die nog actueel is.
+        let over = p.estimated && p.price_source.starts_with(crate::prijsprofeet::SOURCE) && at.is_some_and(|a| (now - a).num_days() <= max_age);
+        if !over && p.price_cents.is_some() && p.price_source != CHECKJEBON && p.price_at.is_some() && (at.is_none() || p.price_at > at) {
             continue;
         }
         p.chain = i.chain.clone();

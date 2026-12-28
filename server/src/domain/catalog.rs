@@ -8,13 +8,17 @@ use std::sync::OnceLock;
 pub struct Matcher {
     yes: Regex,
     no: Option<Regex>,
+    /// Vlees, vis en zuivel: een plantaardige vervanger hoort er niet bij.
+    animal: bool,
     /// Kleinste verpakking in basiseenheden; houdt vleeswaren weg bij kipfilet.
     pub min: i64,
 }
 
 impl Matcher {
     pub fn hit(&self, n: &Plain) -> bool {
-        self.yes.is_match(&n.core) && !self.no.as_ref().is_some_and(|x| x.is_match(&n.all))
+        static PLANT: OnceLock<Regex> = OnceLock::new();
+        let plant = PLANT.get_or_init(|| Regex::new(r"vivera|garden gourmet|valess|vega|vegetari|plantaardig|plant based|beyond meat|moving mountains|tivall|goodlife|vemondo|\bterra\b|violife|alpro|oatly").expect("vaste naamregel"));
+        !(self.animal && plant.is_match(&n.all)) && self.yes.is_match(&n.core) && !self.no.as_ref().is_some_and(|x| x.is_match(&n.all))
     }
 }
 
@@ -114,7 +118,8 @@ fn parse_ingredients(src: &str) -> Result<Parsed, String> {
         let (mins, not): (Vec<&str>, Vec<&str>) = c.get(12).unwrap_or(&"").trim().split('|').filter(|s| !s.is_empty()).partition(|s| s.starts_with("min="));
         let min = mins.first().map_or(Ok(0), |s| s[4..].parse::<i64>().map_err(|e| format!("{slug}: {e}")))? * 1000;
         let no = (!not.is_empty()).then(|| rx(&not.join("|"))).transpose()?;
-        m.push((slug.clone(), Matcher { yes: rx(&format!("^({})$", c[11]))?, no, min }));
+        let animal = matches!(ing.protein, Protein::Meat | Protein::Fish) || ing.allergens.iter().any(|a| a == "melk");
+        m.push((slug.clone(), Matcher { animal, yes: rx(&format!("^({})$", c[11]))?, no, min }));
         map.insert(slug, ing);
     }
     Ok((map, m))
