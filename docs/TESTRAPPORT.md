@@ -16,7 +16,7 @@ Stand: 28 december 2026. Prijzen en menu's in deze tests zijn verzonnen.
 | Bestaande installatie bijwerken naar de nieuwe server-image | Docker 29 op Linux | goed: account, producten, plannen en instellingen gelijk |
 | Telefoonproef: schone installatie, aanmelden, offline afvinken, update met wachtende wijziging, tweede telefoon, synchroniseren | Emulator met Android 9 en 15 | goed op beide, zie de toelichting |
 
-Toelichting telefoonproef: de volledige proef slaagde op beide toestellen in run 52299983487 en 52303620502. In de run daartussen bleef op Android 9 het scherm na Vertrek uit; op Android 15 slaagde dezelfde stap. De oorzaak daarvan is niet met zekerheid vastgesteld. De proef legt bij een herhaling nu scherm en logboek vast. Eerdere mislukkingen kwamen door fouten in de proef zelf, die zijn hersteld.
+Toelichting telefoonproef: de volledige proef slaagde op beide toestellen in run 52299983487, 52303620502 en 52311972197. Twee andere runs mislukten op één toestel: op Android 9 bleef het scherm na Vertrek uit (52301972639) en op Android 15 gaf de app een fout bij het aanmelden (52305497335). Het netwerk van de pas gestarte emulator is de waarschijnlijke oorzaak van de tweede; van de eerste is de oorzaak niet vastgesteld. De proef wacht nu eerst op het netwerk en legt bij een fout scherm en logboek vast. Eerdere mislukkingen kwamen door fouten in de proef zelf, die zijn hersteld.
 
 ## Onafhankelijke beoordeling
 

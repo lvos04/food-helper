@@ -19,7 +19,7 @@ adb install uit/v1.apk && adb install uit/test.apk
 [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ] && adb shell pm grant nl.leon.food android.permission.POST_NOTIFICATIONS
 # Een pas gestarte emulator heeft soms nog geen netwerk. Wacht tot de server vanaf het toestel bereikbaar is.
 for i in $(seq 60); do
-  timeout 8 adb shell 'printf "GET /health/ready HTTP/1.0\r\n\r\n" | nc -w 3 10.0.2.2 8080' </dev/null | grep -q '"ok"' && break
+  timeout 8 adb shell '(printf "GET /health/ready HTTP/1.0\r\n\r\n"; sleep 2) | nc -w 3 10.0.2.2 8080' </dev/null | grep -q '"ok"' && break
   echo "netwerk nog niet klaar ($i)"; sleep 2
 done
 proef aanmelden
