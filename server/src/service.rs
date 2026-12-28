@@ -20,6 +20,12 @@ pub fn next_shop(s: &Settings, from: NaiveDate) -> NaiveDate {
     let d = (s.shop_weekday as i64 - from.weekday().num_days_from_monday() as i64).rem_euclid(7);
     from + Days::new(d as u64)
 }
+/// Als `next_shop`, maar een al afgeronde aankoopdag telt niet meer mee.
+pub async fn coming_shop(db: impl sqlx::PgExecutor<'_>, hh: Uuid, s: &Settings, day: NaiveDate) -> Res<NaiveDate> {
+    let d = next_shop(s, day);
+    let done: bool = sqlx::query_scalar("select exists(select 1 from trips where household_id=$1 and shop_date=$2 and status='afgerond')").bind(hh).bind(d).fetch_one(db).await?;
+    Ok(if done { d + Days::new(7) } else { d })
+}
 /// Het moment waarop voor deze aankoopdag gepland wordt.
 pub fn plan_moment(s: &Settings, shop: NaiveDate) -> DateTime<Utc> {
     let back = (shop.weekday().num_days_from_monday() as i64 - s.plan_weekday as i64).rem_euclid(7);
@@ -86,16 +92,23 @@ fn pick_store(w: &World, a: &Advice) -> Option<Uuid> {
     })
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Publish {
+    Active,
+    Proposal,
+    /// Een onveilig gerecht wordt altijd vervangen, ook tijdens een winkelronde.
+    Safety,
+}
 /// Bewaart een nieuwe, onveranderlijke planversie. Gelijktijdig publiceren is geblokkeerd.
-pub async fn publish(app: &App, hh: Uuid, shop: NaiveDate, advice: Advice, store: Option<Uuid>, reason: &str, w: &World, propose: bool) -> Res<Plan> {
+pub async fn publish(app: &App, hh: Uuid, shop: NaiveDate, advice: Advice, store: Option<Uuid>, reason: &str, w: &World, mode: Publish) -> Res<Plan> {
     let id = Uuid::new_v4();
     let adv = serde_json::to_value(&advice)?;
     let hash = hex::encode(Sha256::digest(adv.to_string().as_bytes()));
     let mut tx = app.db.begin().await?;
     sqlx::query("select 1 from households where id=$1 for update").bind(hh).execute(&mut *tx).await?;
-    let onderweg: Option<Uuid> = sqlx::query_scalar("select id from trips where household_id=$1 and shop_date=$2").bind(hh).bind(shop).fetch_optional(&mut *tx).await?;
+    let onderweg: Option<Uuid> = sqlx::query_scalar("select id from trips where household_id=$1 and shop_date=$2 and status='onderweg'").bind(hh).bind(shop).fetch_optional(&mut *tx).await?;
     // F087: na vertrek wordt een nieuwe berekening alleen een voorstel.
-    let status = if propose || onderweg.is_some() { "voorstel" } else { "actief" };
+    let status = if mode == Publish::Proposal || (onderweg.is_some() && mode != Publish::Safety) { "voorstel" } else { "actief" };
     let rev: i32 = sqlx::query_scalar("select coalesce(max(revision),0)+1 from plans where household_id=$1 and shop_date=$2").bind(hh).bind(shop).fetch_one(&mut *tx).await?;
     if status == "actief" {
         sqlx::query("update plans set status='vervangen' where household_id=$1 and shop_date=$2 and status='actief'").bind(hh).bind(shop).execute(&mut *tx).await?;
@@ -110,10 +123,20 @@ pub async fn publish(app: &App, hh: Uuid, shop: NaiveDate, advice: Advice, store
 
 /// Volledige (her)planning. Vergrendelde en al gekookte dagen blijven staan.
 pub async fn make_plan(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>, reason: &str) -> Res<Plan> {
-    plan_days(app, hh, shop, now, reason, None).await
+    plan_days(app, hh, shop, now, reason, None, false).await
+}
+/// Na een gewijzigde dieetregel: geen enkel lopend weekplan houdt een gerecht of product dat niet meer mag.
+pub async fn recheck(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
+    let (s, _) = db::settings(&app.db, hh).await?;
+    let day = today(&s, now);
+    let shops: Vec<NaiveDate> = sqlx::query_scalar("select shop_date from plans where household_id=$1 and status='actief' and shop_date > $2 - 7").bind(hh).bind(day).fetch_all(&app.db).await?;
+    for shop in shops {
+        plan_days(app, hh, shop, now, "dieetregels gewijzigd", Some(&[]), true).await?;
+    }
+    Ok(())
 }
 /// Met `only` worden alleen die dagen opnieuw gekozen; de rest van de week blijft exact gelijk. F004/F005
-pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>, reason: &str, only: Option<&[NaiveDate]>) -> Res<Plan> {
+pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>, reason: &str, only: Option<&[NaiveDate]>, safety: bool) -> Res<Plan> {
     let w = db::world(&app.db, hh, now, shop).await?;
     if !w.stores.iter().any(|s| s.active) {
         return Err(ApiError::new(409, "geen_winkels", "Stel eerst minstens één winkel in."));
@@ -126,7 +149,15 @@ pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>,
     let fixed: Vec<Dinner> = old
         .as_ref()
         .and_then(|p| p.chosen())
-        .map(|p| p.dinners.iter().filter(|d| (d.locked || d.date < day || only.is_some_and(|o| !o.contains(&d.date))) && w.recipe(&d.recipe_id).is_some()).cloned().collect())
+        .map(|p| p.dinners.iter().filter_map(|d| {
+            if d.date < day {
+                w.recipe(&d.recipe_id).map(|_| d.clone())
+            } else if d.locked || only.is_some_and(|o| !o.contains(&d.date)) {
+                w.refreshed(d)
+            } else {
+                None
+            }
+        }).collect())
         .unwrap_or_default();
     let w2 = w.clone();
     let mut advice = tokio::task::spawn_blocking(move || advise(&w2, shop, &fixed)).await.map_err(|e| ApiError::new(500, "planner", e.to_string()))?;
@@ -134,8 +165,16 @@ pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>,
         advice.reason = format!("Voorbeeld. Bevestig eerst de dieetregels van alle eters. {}", advice.reason);
     }
     let store = pick_store(&w, &advice);
-    let propose = w.settings.publish_mode != "automatisch" && old.is_some() && only.is_none();
-    let plan = publish(app, hh, shop, advice, store, reason, &w, propose).await?;
+    // Na de aankoop is een volledig nieuw menu alleen een voorstel; de boodschappen zijn al in huis.
+    let bought: bool = sqlx::query_scalar("select exists(select 1 from trips where household_id=$1 and shop_date=$2)").bind(hh).bind(shop).fetch_one(&app.db).await?;
+    let mode = if safety {
+        Publish::Safety
+    } else if only.is_none() && old.is_some() && (bought || w.settings.publish_mode != "automatisch") {
+        Publish::Proposal
+    } else {
+        Publish::Active
+    };
+    let plan = publish(app, hh, shop, advice, store, reason, &w, mode).await?;
     crate::jobs::plan_notifications(app, hh, &plan, now).await?;
     Ok(plan)
 }
@@ -166,7 +205,7 @@ pub async fn reprice(app: &App, hh: Uuid, plan: &Plan, now: DateTime<Utc>, reaso
                     o.sort_by_key(|d| d.date);
                     o
                 };
-                price_menu(&w2, s, shop, &dinners)
+                reprice_menu(&w2, s, shop, &dinners)
             })
             .collect();
         rank(&w2, plans)
@@ -174,7 +213,7 @@ pub async fn reprice(app: &App, hh: Uuid, plan: &Plan, now: DateTime<Utc>, reaso
     .await
     .map_err(|e| ApiError::new(500, "planner", e.to_string()))?;
     let store = plan.store_id.filter(|id| advice.plans.iter().any(|p| p.store_id == *id)).or_else(|| pick_store(&w, &advice));
-    let p = publish(app, hh, shop, advice, store, reason, &w, false).await?;
+    let p = publish(app, hh, shop, advice, store, reason, &w, Publish::Active).await?;
     crate::jobs::plan_notifications(app, hh, &p, now).await?;
     Ok(p)
 }
@@ -266,6 +305,12 @@ pub async fn start_trip(app: &App, hh: Uuid, plan_id: Uuid) -> Res<Trip> {
     }
     let sp = plan.chosen().ok_or_else(|| not_found("Winkelplan"))?;
     let w = db::world(&app.db, hh, Utc::now(), plan.shop_date).await?;
+    if !w.settings.hard_rules_confirmed {
+        return Err(ApiError::new(409, "dieetregels", "De dieetregels zijn gewijzigd. Bevestig ze eerst opnieuw."));
+    }
+    if sp.dinners.iter().any(|d| d.date >= plan.shop_date && !w.safe(d)) {
+        return Err(ApiError::new(409, "verouderd_plan", "Een gerecht past niet meer bij de dieetregels. Bereken de week opnieuw."));
+    }
     let store = w.stores.iter().find(|s| s.id == sp.store_id).ok_or_else(|| not_found("Winkel"))?;
     let profiles: Vec<Uuid> = w.eaters.iter().map(|e| e.id).collect();
     let ctx = pricing::Ctx { date: plan.shop_date, store, cards: &w.settings.cards, profiles: &profiles };

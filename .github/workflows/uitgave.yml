@@ -1,0 +1,34 @@
+name: Uitgave
+# Bouwt de server-image met de ondertekende APK uit de release. Start na het maken van een release met versielabel.
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Ondertekende APK ophalen
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.event.release.tag_name }}" }
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p leon-food-manager.apk -p latest.json -D deploy/android
+          test "$(sha256sum deploy/android/leon-food-manager.apk | cut -d' ' -f1)" = "$(jq -r .sha256 deploy/android/latest.json)"
+          test "v$(jq -r .versionName deploy/android/latest.json)" = "$TAG"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - id: v
+        run: echo "v=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ steps.v.outputs.v }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

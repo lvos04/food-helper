@@ -1,0 +1,123 @@
+# functie|ontwerp|status|extra bewijs of beperking. Tests worden uit de testnamen gehaald.
+# T = proef op telefoon-emulator (scripts/telefoonproef.sh), J = rekentest van de app (CoreTest.kt)
+F001|planner|geslaagd|
+F002|planner|geslaagd|
+F003|planner|geslaagd|
+F004|planner|geslaagd|
+F005|planner|geslaagd|
+F006|agenda|geslaagd|Leest een .ics-bestand; geen live agenda-account
+F007|planner|geslaagd|
+F008|planner|geslaagd|
+F009|planner|geslaagd|
+F010|recepten|geslaagd|
+F011|planner|geslaagd|
+F012|planner|geslaagd|
+F013|planner|geslaagd|
+F014|planner|geslaagd|
+F015|planner|geslaagd|
+F016|planner|geslaagd|
+F017|planner|geslaagd|
+F018|planner|geslaagd|
+F019|planner|geslaagd|
+F020|producten|gebouwd|Zoeken en invoeren getest; scannen met een echte camera nog niet
+F021|planner|geslaagd|
+F022|planner|geslaagd|
+F023|prijzen|geslaagd|
+F024|planner|geslaagd|
+F025|planner|geslaagd|
+F026|planner|geslaagd|
+F027|planner|geslaagd|
+F028|planner|geslaagd|
+F029|planner|geslaagd|
+F030|planner|geslaagd|
+F031|meldingen|geslaagd|
+F032|dieetregels|geslaagd|
+F033|dieetregels|geslaagd|
+F034|recepten|geslaagd|
+F035|voorkeuren|geslaagd|
+F036|voorkeuren|geslaagd|
+F037|recepten|geslaagd|Toont gemiddelde naast het doel; stuurt de menukeuze niet
+F038|planner|geslaagd|
+F039|voorkeuren|geslaagd|
+F040|planner|geslaagd|
+F041|planner|geslaagd|
+F042|prijzen|geslaagd|
+F043|prijzen|geslaagd|
+F044|prijzen|geslaagd|
+F045|prijzen|geslaagd|
+F046|prijzen|geslaagd|
+F047|planner|geslaagd|
+F048|planner|geslaagd|
+F049|planner|geslaagd|Reistijd en kosten vul je zelf in
+F050|prijzen|gebouwd|Handmatig getest; screenshot lezen op een echte telefoon nog niet
+F051|prijzen|geslaagd|Kosten en minimum vul je zelf in
+F052|prijzen|geslaagd|
+F053|budget|geslaagd|
+F054|budget|geslaagd|
+F055|budget|geslaagd|
+F056|budget|geslaagd|
+F057|budget|geslaagd|
+F058|budget|geslaagd|
+F059|kassabon|geslaagd|
+F060|budget|geslaagd|
+F061|voorraad|geslaagd|
+F062|voorraad|geslaagd|
+F063|planner|geslaagd|
+F064|voorraad|geslaagd|
+F065|voorraad|geslaagd|
+F066|voorraad|geslaagd|
+F067|voorraad|geslaagd|
+F068|voorraad|geslaagd|
+F069|kassabon|gebouwd|Verwerking getest; fotograferen op een echte telefoon nog niet
+F070|voorraad|gebouwd|Verwerking getest; fotograferen op een echte telefoon nog niet
+F071|recepten|geslaagd|
+F072|recepten|geslaagd|
+F073|android|@T|T: twee timers en stap blijven na draaien en herstart
+F074|recepten|geslaagd|
+F075|planner|geslaagd|
+F076|planner|geslaagd|
+F077|planner|geslaagd|
+F078|recepten|gebouwd|Tekst getest; een echte receptlink en foto nog niet
+F079|android|gebouwd|J: opdrachten; spreken op een echte telefoon nog niet
+F080|meldingen|geslaagd|
+F081|android|@T|T: schone installatie en aanmelden; nog niet op een echte telefoon
+F082|android|@T|T
+F083|android|@T|T en J
+F084|android|@T|T: twee telefoons
+F085|android|@T|T
+F086|android|geslaagd|J
+F087|winkelronde|geslaagd|T
+F088|winkelronde|geslaagd|
+F089|winkelronde|geslaagd|
+F090|android|gebouwd|Nog niet op een startscherm geprobeerd
+F091|android|gebouwd|Nog niet met een echte camera geprobeerd
+F092|android|geslaagd|J: 60 gedeelde rekenvoorbeelden, en T
+F093|android|gebouwd|Nog niet met een kaartenapp geprobeerd
+F094|winkelronde|gebouwd|Lijst en CSV om over te nemen; geen winkel heeft een open koppeling voor een winkelmand
+F095|webbeheer|geslaagd|Alle schermen doorlopen in een browser op telefoon- en computerformaat
+F096|accounts|geslaagd|
+F097|taken|geslaagd|
+F098|budget|geslaagd|
+F099|planner|geslaagd|
+F100|accounts|geslaagd|
+F101|meldingen|geslaagd|
+F102|android|gebouwd|Tekst getest; het deelmenu op een echte telefoon nog niet
+F103|slimme hulp|geslaagd|Lokale versie; aanbieders alleen nagebootst
+F104|slimme hulp|geslaagd|Lokale versie; aanbieders alleen nagebootst
+F105|slimme hulp|geslaagd|Lokale versie; aanbieders alleen nagebootst
+F106|slimme hulp|geslaagd|Lokale versie; aanbieders alleen nagebootst
+F107|slimme hulp|gebouwd|Verwerking getest; echte folderfoto's nog niet
+F108|slimme hulp|geslaagd|Lokale versie; aanbieders alleen nagebootst
+F109|slimme hulp|geslaagd|Lokale versie; aanbieders alleen nagebootst
+F110|slimme hulp|extern geblokkeerd|Alleen nagebootst: vraagt twee sleutels, tarieven en een plafond boven €0
+F111|slimme hulp|gebouwd|Kosten en lokale kwaliteit zichtbaar; winst van een aanbieder is niet gemeten
+F112|server|gebouwd|Getest met Docker Compose en PostgreSQL 16; nog niet op een echte TrueNAS
+F113|v3|extern geblokkeerd|Alleen nagebootst portaal; vraagt een V3-testomgeving met toegangscode
+F114|webbeheer|geslaagd|
+F115|back-up|geslaagd|Hersteld in een lege tweede installatie
+F116|planner|geslaagd|
+F117|prijzen|geslaagd|
+F118|v3|extern geblokkeerd|Eigen updatebron getest; V3 heeft geen koppelvlak voor Android-updates
+F119|v3|extern geblokkeerd|Eigen keukenscherm getest; Smart Home heeft geen koppelvlak hiervoor
+F120|v3|extern geblokkeerd|Nagebootste server getest; AI Studio heeft geen tekst-API
+F121|accounts|geslaagd|

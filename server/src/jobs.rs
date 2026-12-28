@@ -103,7 +103,7 @@ async fn reminders(app: &App, hh: Uuid, s: &Settings, now: DateTime<Utc>) -> Res
 /// Na nieuwe prijzen: hetzelfde menu herprijzen en echte aanbiedingen melden. F031
 pub async fn after_prices(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
     let (s, _) = db::settings(&app.db, hh).await?;
-    let shop = next_shop(&s, today(&s, now));
+    let shop = coming_shop(&app.db, hh, &s, today(&s, now)).await?;
     if let Some(p) = plan_for(app, hh, shop).await? {
         if service::open_trip(app, hh).await?.is_none() {
             reprice(app, hh, &p, now, "nieuwe prijzen", |_, _| Ok(())).await?;
@@ -150,7 +150,7 @@ pub async fn normal_prices(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<std::
 }
 pub async fn stock_tips(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<Vec<stock::StockTip>> {
     let (s, _) = db::settings(&app.db, hh).await?;
-    let shop = next_shop(&s, today(&s, now));
+    let shop = coming_shop(&app.db, hh, &s, today(&s, now)).await?;
     let w = db::world(&app.db, hh, now, shop).await?;
     let normal = normal_prices(app, hh, now).await?;
     let bought: Vec<String> = sqlx::query_scalar("select distinct product_group from movements where household_id=$1 and reason='gekocht'").bind(hh).fetch_all(&app.db).await?;
@@ -199,7 +199,7 @@ pub async fn tick(app: &App, now: DateTime<Utc>) -> Res<()> {
     let h: u32 = now.with_timezone(&chrono_tz::Europe::Amsterdam).format("%H").to_string().parse().unwrap_or(0);
     // Een lege installatie heeft niets te bewaren.
     if h >= 3 && sqlx::query_scalar::<_, bool>("select exists(select 1 from users)").fetch_one(&app.db).await? {
-        once(app, None, "backup", &day_key, || async { crate::backup::run(app).await }).await?;
+        once(app, None, "backup", &day_key, || async { crate::backup::run(app, true).await }).await?;
     }
     sqlx::query("delete from sessions where expires_at < now()").execute(&app.db).await?;
     sqlx::query("delete from codes where expires_at < now() - interval '1 day'").execute(&app.db).await?;

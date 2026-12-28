@@ -79,6 +79,16 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash scripts/telefoonproef.sh
+      - name: Overzicht van de schermen in het logboek
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          cd beelden && ls
+          for s in fout licht donker groot liggend; do
+            ls $s-*.png >/dev/null 2>&1 || continue
+            montage $s-*.png -resize 420x900 -tile x1 -geometry +6+6 $s.jpg && convert $s.jpg -quality 60 $s.jpg
+            echo "BEELD-BEGIN $s"; base64 -w 200 $s.jpg; echo "BEELD-EINDE $s"
+          done
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "telefoon-${{ matrix.api }}", path: beelden, retention-days: 14 }

@@ -238,6 +238,40 @@ impl World {
             .ok_or_else(|| format!("geen variant past bij {}", e.name))
     }
 
+    /// Variant die binnen de harde regels van deze eter past, los van smaak. Err: geen enkele.
+    pub fn hard_variant(&self, r: &Recipe, e: &Eater) -> Result<Option<String>, ()> {
+        let ok = |l: &[Amount]| l.iter().all(|a| diet_ok(&self.ing(&a.slug), e));
+        if !ok(&r.ingredients) {
+            return Err(());
+        }
+        if r.variants.is_empty() {
+            return Ok(None);
+        }
+        r.variants.iter().find(|v| ok(&v.ingredients)).map(|v| Some(v.id.clone())).ok_or(())
+    }
+    /// Past dit geplande gerecht nog bij de harde regels van iedereen die mee-eet?
+    pub fn safe(&self, d: &Dinner) -> bool {
+        let Some(r) = self.recipe(&d.recipe_id) else { return false };
+        d.shares.iter().filter_map(|s| Some((s, self.eater(s.eater?)?))).all(|(s, e)| {
+            let own = r.variants.iter().filter(|v| s.variant.as_ref() == Some(&v.id)).flat_map(|v| &v.ingredients);
+            (r.variants.is_empty() || s.variant.is_some()) && r.ingredients.iter().chain(own).all(|a| diet_ok(&self.ing(&a.slug), e))
+        })
+    }
+    /// Een gepland gerecht dat mag blijven staan, zo nodig met andere variant of eters. None: niet meer veilig.
+    pub fn refreshed(&self, d: &Dinner) -> Option<Dinner> {
+        let r = self.recipe(&d.recipe_id)?;
+        let t = schedule::day(&self.settings, &self.overrides, d.date);
+        let now: BTreeSet<Uuid> = self.day_eaters(&t).iter().map(|e| e.id).collect();
+        let old: BTreeSet<Uuid> = d.shares.iter().filter_map(|s| s.eater).collect();
+        if self.safe(d) && (now == old || now.is_empty()) {
+            return Some(d.clone());
+        }
+        if !self.day_eaters(&t).iter().all(|e| self.hard_variant(r, e).is_ok()) {
+            return None;
+        }
+        Some(Dinner { locked: d.locked, from_stock: d.from_stock, ..self.dinner(d.date, &t, r) })
+    }
+
     pub fn candidates(&self, date: NaiveDate, d: &DayTemplate) -> Vec<&Recipe> {
         let limit = schedule::max_minutes(&self.settings, d);
         let eaters = self.day_eaters(d);
@@ -264,7 +298,7 @@ impl World {
                 eater: Some(e.id),
                 name: e.name.clone(),
                 pct: e.portion_pct,
-                variant: self.fits(r, e).ok().flatten(),
+                variant: self.fits(r, e).ok().flatten().or_else(|| self.hard_variant(r, e).ok().flatten()),
                 start_cooking: start_time(&t(e.id), r.total_minutes()),
                 time: Some(t(e.id)),
             })
@@ -522,7 +556,7 @@ impl<'a> Search<'a> {
             n.uses.push(Use { label: if e.name.is_empty() { ing.name } else { e.name.clone() }, qty: e.qty, kind: "extra".into(), date: None });
         }
         for (group, n) in self.favourites(&stock, &mut notes) {
-            let combined = fixed.iter_mut().find(|(g, x)| *g == group && x.allowed == n.allowed && x.max_price == n.max_price && !x.offer_only && !n.offer_only);
+            let combined = fixed.iter_mut().find(|(g, x)| *g == group && x.allowed == n.allowed && x.relevant == n.relevant && x.max_price == n.max_price && !x.offer_only && !n.offer_only);
             if let Some((_, x)) = combined {
                 x.qty += n.qty;
                 x.packs += n.packs;
@@ -1065,11 +1099,20 @@ pub fn is_open(s: &Store, d: NaiveDate) -> bool {
 /// Plan voor één winkel. `fixed` blijft exact behouden (datum, recept, porties). F005/F041
 pub fn plan_store(w: &World, store: &Store, date: NaiveDate, fixed: &[Dinner]) -> StorePlan {
     let s = Search::new(w, store, date);
-    let mut p = s.best_week(fixed);
+    let p = s.best_week(fixed);
+    with_shortage(w, &s, p)
+}
+fn with_shortage(w: &World, s: &Search, mut p: StorePlan) -> StorePlan {
     if let Some(b) = w.settings.budget_cents.filter(|b| p.checkout_cents > *b) {
         p.shortage = Some(s.solve_shortage(&p, b));
     }
     p
+}
+/// Zelfde menu opnieuw geprijsd, met budgetwaarschuwing.
+pub fn reprice_menu(w: &World, store: &Store, date: NaiveDate, dinners: &[Dinner]) -> StorePlan {
+    let s = Search::new(w, store, date);
+    let p = s.evaluate(dinners);
+    with_shortage(w, &s, p)
 }
 
 /// Zelfde menu, zelfde behoefte: alleen prijzen. F042

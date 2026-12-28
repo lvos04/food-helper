@@ -74,6 +74,8 @@ class PhoneTest {
         runBlocking { r.dao.timers().forEach { r.dao.dropTimer(it.id) } }
     }
 
+    /** Het scherm volgt de database met een paar milliseconden vertraging. */
+    private fun ticked() = ui.waitUntil(10_000) { ui.onAllNodes(isToggleable() and isOn()).fetchSemanticsNodes().size == 1 }
     private fun waiting() = runBlocking { r.dao.out().filter { it.state == "wacht" } }
 
     @Test fun offlineAfvinken() {
@@ -81,7 +83,7 @@ class PhoneTest {
             tab("Lijst"); see("In de kar: €0,00")
             ui.onAllNodes(isToggleable()).onFirst().performClick()
             ui.waitUntil(10_000) { waiting().size == 1 }
-            ui.onAllNodes(isToggleable()).onFirst().assertIsOn()
+            ticked()
             see("wachten")
         }
         runBlocking { r.dao.addTimer(CookTimer(label = "Rijst", endsAt = System.currentTimeMillis() + 3_600_000)) }
@@ -93,7 +95,7 @@ class PhoneTest {
         assertTrue(r.loggedIn())
         assertEquals(1, waiting().size)
         runBlocking { assertEquals("Rijst", r.dao.timers().single().label) }
-        open { tab("Lijst"); see("In de kar"); ui.onAllNodes(isToggleable()).onFirst().assertIsOn() }
+        open { tab("Lijst"); see("In de kar"); ticked() }
     }
 
     @Test fun synchroniseren() = runBlocking {

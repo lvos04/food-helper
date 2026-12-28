@@ -69,7 +69,7 @@ async fn run(args: &[String]) -> Result<(), String> {
         }
         Some("backup") => {
             let app = App { db, cfg: cfg.into(), http: reqwest::Client::new() };
-            println!("{}", backup::run(&app).await.map_err(|e| e.message)?);
+            println!("{}", backup::run(&app, false).await.map_err(|e| e.message)?);
             return Ok(());
         }
         Some("wachtwoord") => {

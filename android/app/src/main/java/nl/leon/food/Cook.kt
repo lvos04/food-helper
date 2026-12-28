@@ -4,6 +4,8 @@ package nl.leon.food
 
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -45,7 +48,11 @@ import java.util.Locale
     val tts = remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(Unit) { var t: TextToSpeech? = null; t = TextToSpeech(c) { ok -> if (ok == TextToSpeech.SUCCESS) { t?.language = Locale.forLanguageTag("nl-NL"); tts.value = t } }; onDispose { t.shutdown() } }
     val read = { val t = if (i in steps.indices) steps[i].s("text") else x.a("ingredients").joinToString { it.s("text") + " " + it.s("name") }; tts.value?.speak(t, TextToSpeech.QUEUE_FLUSH, null, "stap"); Unit }
-    fun timer(min: Long, label: String) = run { val t = CookTimer(label = label, endsAt = System.currentTimeMillis() + min * 60_000); Alarms.timer(c, t.copy(id = r.dao.addTimer(t))) }
+    // Zonder toestemming is een timer op Android 13 en hoger stil; vraag die dus bij de eerste timer.
+    val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    fun timer(min: Long, label: String) = run {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) allow.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        val t = CookTimer(label = label, endsAt = System.currentTimeMillis() + min * 60_000); Alarms.timer(c, t.copy(id = r.dao.addTimer(t))) }
     val mic = rememberSpeech { t ->
         when (Core.command(t)) {
             Core.Say.NEXT -> step(i + 1); Core.Say.BACK -> step(i - 1); Core.Say.REPEAT -> read()

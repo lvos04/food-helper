@@ -27,6 +27,16 @@ fun eur(c: Long?): String {
 
 fun parseCents(t: String): Long? = Regex("""^\s*€?\s*(\d{1,6})(?:[.,](\d{1,2}))?\s*$""").find(t)?.let { it.groupValues[1].toLong() * 100 + it.groupValues[2].padEnd(2, '0').ifEmpty { "0" }.toLong() }
 
+/** Een proxy, inlogpagina of herstartende container antwoordt ook. Alleen een antwoord in onze eigen vorm telt als uitslag. */
+object Answer {
+    fun ours(status: Int, body: Any?): Boolean = when {
+        status in 200..299 -> body is JSONObject || body is JSONArray
+        body !is JSONObject -> false
+        else -> (body.o("error") ?: body).let { it.s("code").isNotEmpty() && it.s("message").isNotEmpty() }
+    }
+    fun receipt(body: Any?, eventId: String): Boolean = body is JSONObject && body.s("event_id").equals(eventId, true)
+}
+
 object Basket {
     /** Zelfde regels als de server; testdata/mand.json bewaakt dat beide gelijk blijven. */
     fun discount(kind: JSONObject, max: Long?, units: List<Long>): Long {

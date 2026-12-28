@@ -364,7 +364,7 @@ async fn f115_backup_herstelt_exact_in_lege_database() {
     let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
     a.post("/events", a.ev("afvinken", Some(&t["items"][0]["id"]), json!({}))).await;
     a.post("/purchases", a.ev("aankoop", Some(&t["id"]), json!({}))).await;
-    let r = backup::run(&s.app).await.unwrap();
+    let r = backup::run(&s.app, false).await.unwrap();
     let enc = std::fs::read(copy.join(r["encrypted_copy"].as_str().unwrap())).unwrap();
     assert!(backup::decrypt("fout", &enc).is_err());
     let gz = backup::decrypt("proef-zin", &enc).unwrap();
@@ -1133,4 +1133,214 @@ async fn f118_updatebron_geeft_versie_en_bestand() {
     std::fs::write(d.join("leon-food-manager.apk"), b"apk").unwrap();
     assert_eq!(http().get(&u).send().await.unwrap().json::<Value>().await.unwrap()["versionCode"], 2);
     assert_eq!(http().get(format!("{u}/apk")).send().await.unwrap().bytes().await.unwrap().as_ref(), b"apk");
+}
+
+// ---------- Bevindingen uit de onafhankelijke beoordeling ----------
+
+fn hard_allergens(recipe: &str) -> Vec<String> {
+    let c = lfm::domain::catalog::catalog();
+    let r = c.recipes.iter().find(|r| r.id == recipe).unwrap();
+    r.ingredients.iter().flat_map(|a| c.ingredients[&a.slug].allergens.clone()).collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+}
+fn menu(w: &Value) -> Vec<(String, String)> {
+    chosen(w)["dinners"].as_array().unwrap().iter().map(|d| (d["date"].as_str().unwrap().into(), d["recipe_id"].as_str().unwrap().into())).collect()
+}
+async fn allergic(d: &Dev, n: usize, a: &[String]) {
+    let e = d.get("/docs/eter").await[n].clone();
+    let mut v = e["data"].clone();
+    v["allergies"] = json!(a);
+    d.put(&format!("/docs/eter/{}", e["id"].as_str().unwrap()), json!({"data": v, "base_version": e["version"]})).await;
+}
+
+#[test]
+fn f016_allergenen_in_web_en_server_zijn_gelijk() {
+    let js = include_str!("../web/app.js");
+    let line = js.lines().find(|l| l.starts_with("const ALLERGENS")).unwrap();
+    let web: std::collections::BTreeSet<String> = regex::Regex::new(r#"\["([a-z]+)", "#).unwrap().captures_iter(line).map(|c| c[1].to_string()).collect();
+    assert_eq!(web, lfm::domain::catalog::ALLERGENS.iter().map(|s| s.to_string()).collect());
+}
+
+#[tokio::test]
+async fn f016_nieuwe_allergie_verwijdert_ook_vastgezet_gerecht() {
+    let (s, a) = ready().await;
+    let w = a.get("/week").await;
+    let (date, id) = menu(&w).into_iter().find(|d| !hard_allergens(&d.1).is_empty()).unwrap();
+    let al = hard_allergens(&id);
+    a.post("/plan/lock", json!({"date": date, "locked": true})).await;
+    // Ook in de stand waarin nieuwe weekmenu's eerst akkoord nodig hebben.
+    a.settings(|x| x["publish_mode"] = json!("akkoord")).await;
+    allergic(&a, 1, &al).await;
+    let w = a.get("/week").await;
+    assert!(menu(&w).iter().all(|d| !hard_allergens(&d.1).iter().any(|x| al.contains(x))), "{al:?} {:?}", menu(&w));
+    let (st, v) = a.call("POST", "/trips", Some(json!({"plan_id": w["plan"]["id"]}))).await;
+    assert_eq!((st, v["code"].as_str()), (409, Some("dieetregels")));
+    confirm(&a).await;
+    let w = a.get("/week").await;
+    assert_eq!(w["plan"]["demo"], false);
+    a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    // Zelfs onderweg blijft een onveilig gerecht niet op het menu staan.
+    let next = menu(&w).into_iter().find(|d| !hard_allergens(&d.1).is_empty());
+    if let Some((_, id)) = next {
+        let all: Vec<String> = al.iter().cloned().chain(hard_allergens(&id)).collect();
+        allergic(&a, 1, &all).await;
+        assert!(menu(&a.get("/week").await).iter().all(|d| !hard_allergens(&d.1).iter().any(|x| all.contains(x))));
+    }
+    drop(s);
+}
+
+#[tokio::test]
+async fn f004_verplaatsen_kan_dieetregels_niet_omzeilen() {
+    let (_s, a) = ready().await;
+    let ds = menu(&a.get("/week").await);
+    let i = (0..ds.len()).find(|i| !hard_allergens(&ds[*i].1).is_empty()).unwrap();
+    let j = usize::from(i == 0);
+    let al = hard_allergens(&ds[i].1);
+    let e = a.get("/docs/eter").await;
+    a.post("/plan/lock", json!({"date": ds[i].0, "locked": true})).await;
+    for (k, n) in [(i, 0), (j, 1)] {
+        a.put(&format!("/docs/dag/{}", Uuid::new_v4()), json!({"data": {"date": ds[k].0, "day": {"cook": true, "eaters": [e[n]["data"]["id"]]}}})).await;
+        a.post("/plan/lock", json!({"date": ds[i].0, "locked": true})).await;
+    }
+    allergic(&a, 1, &al).await;
+    confirm(&a).await;
+    let before = menu(&a.get("/week").await);
+    // Kies zelf het gerecht dat eter 2 niet mag, op de dag van eter 1.
+    let from = before.iter().find(|d| d.0 == ds[i].0).unwrap();
+    if hard_allergens(&from.1).iter().any(|x| al.contains(x)) {
+        let (st, v) = a.call("POST", "/plan/move", Some(json!({"from": ds[i].0, "to": ds[j].0}))).await;
+        assert_eq!(st, 422, "{v}");
+        assert_eq!(menu(&a.get("/week").await), before);
+    } else {
+        panic!("proef dekt het geval niet: {before:?}");
+    }
+}
+
+#[tokio::test]
+async fn f023_vaste_snacks_van_twee_eters_houden_elk_hun_allergie() {
+    let (_s, a) = ready().await;
+    allergic(&a, 1, &["pinda".into()]).await;
+    confirm(&a).await;
+    let day = Utc::now().date_naive();
+    let mut o = "store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at,group,allergens\n".to_string();
+    for c in ["ah", "jumbo"] {
+        o += &format!("{c},winkel,{c}-p1,Pindachips,500,g,10,,,test,{day},chips,pinda\n{c},winkel,{c}-p2,Veilige chips,500,g,90,,,test,{day},chips,geen\n");
+    }
+    assert_eq!(import(&a, o).await.0, 200);
+    let e = a.get("/docs/eter").await;
+    for (n, name) in [(1, "Chips B"), (0, "Chips A")] {
+        let id = Uuid::new_v4();
+        a.put(&format!("/docs/favoriet/{id}"), json!({"data": {"id": id, "group": "chips", "name": name, "mode": "always", "packs": 1, "eater": e[n]["data"]["id"]}})).await;
+    }
+    let w = a.plan().await;
+    let c = chosen(&w);
+    let lines: Vec<&Value> = c["lines"].as_array().unwrap().iter().filter(|l| l["uses"].as_array().unwrap().iter().any(|u| u["label"] == "Chips B")).collect();
+    assert!(!lines.is_empty() && lines.iter().all(|l| l["name"] != "Pindachips"), "{lines:?}");
+}
+
+#[tokio::test]
+async fn f078_onduidelijk_ingredient_blokkeert_en_elk_recept_heeft_eigen_nummer() {
+    let (_s, a) = ready().await;
+    let r = a.post("/recipes/import", json!({"text": "Nasi\n2 personen\n- 200 g rijst\n- 100 g wonderpoeder\nKook de rijst 10 minuten."})).await;
+    let id = r["id"].as_str().unwrap().to_string();
+    let draft = a.get("/recipes").await["drafts"][0].clone();
+    assert_eq!(draft["id"], json!(id), "concept wijst naar zijn eigen document");
+    let p = format!("/docs/recept/{id}");
+    for unclear in [Value::Null, r["unclear"].clone()] {
+        assert_eq!(a.call("PUT", &p, Some(json!({"data": {"status": "actief", "recipe": r["recipe"], "unclear": unclear}}))).await.0, 422);
+    }
+    a.put(&p, json!({"data": {"status": "actief", "recipe": r["recipe"], "unclear": []}})).await;
+    let own = a.get("/recipes").await["recipes"].as_array().unwrap().iter().find(|x| x["name"] == "Nasi").unwrap().clone();
+    assert!(own["steps"][0]["text"].as_str().unwrap().contains("200 g"), "{own}");
+    let mut copy = r["recipe"].clone();
+    copy["name"] = json!("Nasi zonder ei");
+    a.put(&format!("/docs/recept/{}", Uuid::new_v4()), json!({"data": {"status": "actief", "recipe": copy}})).await;
+    let l = a.get("/recipes").await;
+    let ids: Vec<&Value> = l["recipes"].as_array().unwrap().iter().filter(|x| x["name"].as_str().unwrap().starts_with("Nasi")).map(|x| &x["id"]).collect();
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+}
+
+#[tokio::test]
+async fn f004_f088_na_de_aankoop_blijft_het_menu_aanpasbaar_en_telt_melk_voor_de_volgende_keer() {
+    let (s, a) = ready().await;
+    // De aankoopdag is vandaag.
+    let today: NaiveDate = a.get("/week").await["today"].as_str().unwrap().parse().unwrap();
+    a.settings(|x| x["shop_weekday"] = json!(today.weekday().num_days_from_monday())).await;
+    let w = a.plan().await;
+    assert_eq!(w["plan"]["shop_date"], json!(today));
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    a.post("/events", a.ev("aankoop", Some(&t["id"]), json!({"paid_cents": 1000}))).await;
+    let b = menu(&a.get("/week").await);
+    a.post("/plan/swap", json!({"date": b[1].0})).await;
+    let n = menu(&a.get("/week").await);
+    assert_ne!(n[1], b[1]);
+    assert_eq!((&n[0], &n[2..]), (&b[0], &b[2..]), "de andere dagen blijven gelijk");
+    a.put(&format!("/docs/dag/{}", Uuid::new_v4()), json!({"data": {"date": b[1].0, "day": {"cook": false}}})).await;
+    assert!(!menu(&a.get("/week").await).iter().any(|d| d.0 == b[1].0));
+    a.post("/events", a.ev("toevoegen", None, json!({"text": "melk"}))).await;
+    let x: String = sqlx::query_scalar("select data->>'shop_date' from docs where kind='extra'").fetch_one(&s.app.db).await.unwrap();
+    assert_eq!(x, (today + Days::new(7)).to_string());
+}
+
+#[tokio::test]
+async fn f053_budgetmelding_blijft_na_een_kleine_wijziging() {
+    let (_s, a) = ready().await;
+    a.settings(|x| x["budget_cents"] = json!(100)).await;
+    let w = a.plan().await;
+    assert!(chosen(&w)["shortage"].is_object());
+    a.post("/plan/lock", json!({"date": menu(&w)[0].0, "locked": true})).await;
+    a.post("/events", a.ev("toevoegen", None, json!({"text": "melk"}))).await;
+    assert!(chosen(&a.get("/week").await)["shortage"].is_object());
+}
+
+#[tokio::test]
+async fn f081_lid_kan_dieetregels_van_een_ander_niet_wijzigen() {
+    let (s, a) = ready().await;
+    let b = member(&s, &a, "huisgenoot").await;
+    let e = a.get("/docs/eter").await;
+    let me = b.get("/me").await["id"].as_str().unwrap().to_string();
+    let p = format!("/users/{me}");
+    assert_eq!(b.call("PUT", &p, Some(json!({"notify": true, "eater_id": e[0]["id"]}))).await.0, 403);
+    a.put(&p, json!({"notify": false, "eater_id": e[1]["id"]})).await;
+    b.put(&p, json!({"notify": true, "eater_id": e[1]["id"]})).await;
+    assert_eq!(b.call("DELETE", &format!("/docs/eter/{}", e[1]["id"].as_str().unwrap()), None).await.0, 403);
+}
+
+#[tokio::test]
+async fn f115_mislukte_kopie_verdringt_geen_oudere_dagen() {
+    let s = start(|c| { c.backup_copy_dir = Some(c.data_dir.join("bestaat-niet")); c.backup_passphrase = None; }).await;
+    first_user(&s).await;
+    let dir = s.dir.join("exports");
+    std::fs::create_dir_all(&dir).unwrap();
+    for d in 1..=13 { std::fs::write(dir.join(format!("lfm-202001{d:02}-000000.json.gz")), b"x").unwrap(); }
+    for _ in 0..5 { assert!(backup::run(&s.app, true).await.is_err()); }
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 14);
+}
+
+#[tokio::test]
+async fn f086_gekochte_vervanger_gaat_bij_koken_van_de_voorraad_af() {
+    let (s, a) = ready().await;
+    let hh = a.hh(&s.app).await;
+    let c = lfm::domain::catalog::catalog();
+    let w = a.get("/week").await;
+    // Zoek een regel in het plan waarvoor een veilige vervanger uit een andere groep bestaat.
+    let found = chosen(&w)["lines"].as_array().unwrap().iter().filter(|l| l["from_stock"] == 0).find_map(|l| {
+        let g = l["group"].as_str()?;
+        let u = l["uses"].as_array()?.iter().find(|u| u["kind"] == "recept")?;
+        let sub = c.ingredients[g].subs.iter().find(|x| c.ingredients[*x].unit == c.ingredients[g].unit)?;
+        Some((l.clone(), u.clone(), g.to_string(), sub.clone()))
+    });
+    let Some((_, u, _, sub)) = found else { panic!("geen vervangbaar artikel in dit plan") };
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let it = t["items"].as_array().unwrap().iter().find(|i| i["line"]["uses"].as_array().unwrap().contains(&u) && c.ingredients[i["line"]["group"].as_str().unwrap()].subs.contains(&sub)).unwrap().clone();
+    let alts = a.get(&format!("/trips/{}/items/{}/alternatives", t["id"].as_str().unwrap(), it["id"].as_str().unwrap())).await;
+    let alt = alts["alternatives"].as_array().unwrap().iter().find(|x| x["group"] == json!(sub)).unwrap().clone();
+    a.post("/events", a.ev("vervangen", Some(&it["id"]), json!({"product_id": alt["product_id"]}))).await;
+    a.post("/events", a.ev("afvinken", Some(&it["id"]), json!({}))).await;
+    a.post("/events", a.ev("aankoop", Some(&t["id"]), json!({"paid_cents": 500}))).await;
+    let sum = || async { let l: Vec<lfm::domain::Lot> = db::lots(&s.app.db, hh).await.unwrap(); l.iter().filter(|l| l.group == sub).map(|l| l.qty).sum::<i64>() };
+    let before = sum().await;
+    let day = chosen(&w)["dinners"].as_array().unwrap().iter().find(|d| d["date"] == u["date"] && d["name"] == u["label"]).unwrap().clone();
+    a.post("/events", a.ev("gekookt", None, json!({"date": day["date"], "recipe_id": day["recipe_id"]}))).await;
+    assert!(sum().await < before, "vervanger blijft ten onrechte op voorraad: {before}");
 }

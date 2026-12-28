@@ -73,12 +73,13 @@ fn list(dir: &Path) -> Vec<PathBuf> {
     std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("lfm-") && (n.ends_with(".json.gz") || n.ends_with(".lfmenc")))).collect()
 }
 
-pub async fn run(app: &App) -> Res<Value> {
+/// De dagelijkse back-up heeft één naam per dag: opnieuw proberen verdringt dan geen oudere dagen.
+pub async fn run(app: &App, daily: bool) -> Res<Value> {
     let data = export(&app.db).await?;
     verify(&data)?;
     let dir = app.cfg.data_dir.join("exports");
     std::fs::create_dir_all(&dir).map_err(io)?;
-    let name = format!("lfm-{}", Utc::now().format("%Y%m%d-%H%M%S"));
+    let name = format!("lfm-{}", Utc::now().format(if daily { "%Y%m%d-000000" } else { "%Y%m%d-%H%M%S" }));
     let file = dir.join(format!("{name}.json.gz"));
     write_atomic(&file, &data)?;
     prune(&dir);

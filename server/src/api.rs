@@ -302,7 +302,8 @@ struct UserEdit {
     eater_id: Option<Uuid>,
 }
 async fn edit_user(State(app): S, u: User, Path(id): Path<Uuid>, Json(b): Json<UserEdit>) -> J {
-    if id != u.id {
+    // De koppeling met een eter geeft recht op diens dieetregels; alleen de beheerder legt die.
+    if id != u.id || b.eater_id != u.eater {
         u.admin()?;
     }
     if let Some(e) = b.eater_id {
@@ -464,6 +465,7 @@ async fn confirm_rules(State(app): S, u: User, Json(b): Json<Confirm>) -> J {
         return Err(ApiError::new(409, "regels_gewijzigd", "De dieetregels zijn intussen anders. Controleer ze opnieuw."));
     }
     set_confirmed(&app, u.hh, true).await?;
+    recheck(&app, u.hh, Utc::now()).await?;
     replan_quietly(&app, u.hh, "dieetregels bevestigd").await;
     Ok(Json(json!({"ok": true})))
 }
@@ -475,7 +477,7 @@ async fn set_confirmed(app: &App, hh: Uuid, v: bool) -> Res<()> {
 async fn replan_quietly(app: &App, hh: Uuid, reason: &str) {
     let r = async {
         let (s, _) = db::settings(&app.db, hh).await?;
-        let shop = next_shop(&s, today(&s, Utc::now()));
+        let shop = coming_shop(&app.db, hh, &s, today(&s, Utc::now())).await?;
         make_plan(app, hh, shop, Utc::now(), reason).await
     };
     if let Err(e) = r.await {
@@ -485,7 +487,7 @@ async fn replan_quietly(app: &App, hh: Uuid, reason: &str) {
 async fn reprice_quietly(app: &App, hh: Uuid, reason: &str) {
     let r = async {
         let (s, _) = db::settings(&app.db, hh).await?;
-        let shop = next_shop(&s, today(&s, Utc::now()));
+        let shop = coming_shop(&app.db, hh, &s, today(&s, Utc::now())).await?;
         if open_trip(app, hh).await?.is_none() {
             if let Some(p) = plan_for(app, hh, shop).await? {
                 reprice(app, hh, &p, Utc::now(), reason, |_, _| Ok(())).await?;
@@ -571,6 +573,7 @@ fn check_doc(kind: &str, v: &Value, w: &planner::World) -> Res<Value> {
             let (mut r, _) = typed::<Recipe>(&v["recipe"])?;
             let st = v["status"].as_str().unwrap_or("concept");
             if st == "actief" {
+                catalog::lay_out(&mut r);
                 catalog::validate(&r, &w.ings).map_err(|e| invalid("recipe", e))?;
             }
             if r.id.is_empty() || catalog::catalog().recipes.iter().any(|x| x.id == r.id) {
@@ -628,7 +631,23 @@ fn may_edit(u: &User, kind: &str, id: Uuid) -> Res<()> {
 async fn world_now(app: &App, hh: Uuid) -> Res<planner::World> {
     let (s, _) = db::settings(&app.db, hh).await?;
     let now = Utc::now();
-    db::world(&app.db, hh, now, next_shop(&s, today(&s, now))).await
+    let shop = coming_shop(&app.db, hh, &s, today(&s, now)).await?;
+    db::world(&app.db, hh, now, shop).await
+}
+/// Elk eigen recept heeft een eigen nummer, en een onduidelijk ingrediënt moet eerst zijn opgelost.
+async fn own_recipe(app: &App, hh: Uuid, id: Uuid, sent: &Value, v: &mut Value) -> Res<()> {
+    let old: Option<Value> = sqlx::query_scalar("select data from docs where household_id=$1 and kind='recept' and id=$2").bind(hh).bind(id).fetch_optional(&app.db).await?;
+    if sent.get("unclear").is_none_or(Value::is_null) {
+        v["unclear"] = old.map_or(Value::Null, |o| o["unclear"].clone());
+    }
+    if let (true, Some(x)) = (v["status"] == "actief", v["unclear"].as_array().and_then(|l| l.first())) {
+        return Err(invalid("unclear", format!("Los dit eerst op: {}", x.as_str().unwrap_or("onduidelijke regel"))));
+    }
+    let taken: bool = sqlx::query_scalar("select exists(select 1 from docs where household_id=$1 and kind='recept' and id<>$2 and data->'recipe'->>'id'=$3)").bind(hh).bind(id).bind(v["recipe"]["id"].as_str()).fetch_one(&app.db).await?;
+    if taken {
+        v["recipe"]["id"] = json!(format!("eigen-{}", Uuid::new_v4().simple()));
+    }
+    Ok(())
 }
 async fn put_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>, Json(b): Json<Doc>) -> J {
     may_edit(&u, &kind, id)?;
@@ -637,6 +656,9 @@ async fn put_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>,
     let id = if kind == "dag" { db::day_id(serde_json::from_value(v["date"].clone())?) } else { id };
     if kind == "suggestie" {
         v["by"] = json!(u.name);
+    }
+    if kind == "recept" {
+        own_recipe(&app, u.hh, id, &b.data, &mut v).await?;
     }
     let hard_before = w.eater(id).map(|e| (e.allergies.clone(), e.diets.clone(), e.excluded.clone()));
     let mut tx = app.db.begin().await?;
@@ -648,6 +670,7 @@ async fn put_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>,
             // Een nieuwe eter of gewijzigde harde regel vraagt opnieuw om bevestiging.
             if hard_before != Some((e.allergies, e.diets, e.excluded)) {
                 set_confirmed(&app, u.hh, false).await?;
+                recheck(&app, u.hh, Utc::now()).await?;
             }
             replan_quietly(&app, u.hh, "eter gewijzigd").await;
         }
@@ -668,6 +691,9 @@ async fn put_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>,
 }
 async fn delete_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid)>) -> J {
     may_edit(&u, &kind, id)?;
+    if kind == "eter" {
+        u.admin()?;
+    }
     if kind == "bron" {
         return Err(not_found("Soort"));
     }
@@ -676,7 +702,11 @@ async fn delete_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid
     db::del_doc(&mut tx, u.hh, &kind, id).await?;
     tx.commit().await?;
     match kind.as_str() {
-        "eter" | "winkel" => replan_quietly(&app, u.hh, "gewijzigd").await,
+        "eter" => {
+            recheck(&app, u.hh, Utc::now()).await?;
+            replan_quietly(&app, u.hh, "eter verwijderd").await
+        }
+        "winkel" => replan_quietly(&app, u.hh, "gewijzigd").await,
         "favoriet" | "actie" | "extra" => reprice_quietly(&app, u.hh, "lijst gewijzigd").await,
         "dag" => day_changed(&app, u.hh, serde_json::from_value(old["date"].clone())?).await?,
         _ => {}
@@ -687,7 +717,7 @@ async fn delete_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid
 async fn day_changed(app: &App, hh: Uuid, d: NaiveDate) -> Res<()> {
     let r = sqlx::query_scalar::<_, NaiveDate>("select shop_date from plans where household_id=$1 and status='actief' and shop_date < $2 and shop_date >= $2 - 7 order by shop_date desc limit 1").bind(hh).bind(d).fetch_optional(&app.db).await?;
     if let Some(shop) = r {
-        if let Err(e) = plan_days(app, hh, shop, Utc::now(), "dag gewijzigd", Some(&[d])).await {
+        if let Err(e) = plan_days(app, hh, shop, Utc::now(), "dag gewijzigd", Some(&[d]), false).await {
             tracing::info!("dag niet herpland: {}", e.message);
         }
     }
@@ -702,8 +732,8 @@ async fn week(State(app): S, u: User) -> J {
     let day = today(&s, now);
     let plan = current_plan(&app, u.hh, day).await?;
     let trip = open_trip(&app, u.hh).await?;
-    let shop = next_shop(&s, day);
-    let proposal = sqlx::query_scalar::<_, Uuid>("select p.id from plans p where household_id=$1 and status='voorstel' and shop_date >= $2 and not exists(select 1 from trips t where t.household_id=$1 and t.shop_date=p.shop_date) and revision = (select max(revision) from plans q where q.household_id=$1 and q.shop_date=p.shop_date) order by shop_date limit 1").bind(u.hh).bind(day).fetch_optional(&app.db).await?;
+    let shop = coming_shop(&app.db, u.hh, &s, day).await?;
+    let proposal = sqlx::query_scalar::<_, Uuid>("select p.id from plans p where household_id=$1 and status='voorstel' and shop_date >= $2 and not exists(select 1 from trips t where t.household_id=$1 and t.shop_date=p.shop_date and t.status='onderweg') and revision = (select max(revision) from plans q where q.household_id=$1 and q.shop_date=p.shop_date) order by shop_date limit 1").bind(u.hh).bind(day).fetch_optional(&app.db).await?;
     let cooked: Vec<(NaiveDate, String)> = sqlx::query_as("select date, recipe_id from cooked where household_id=$1 and date > $2 - 14").bind(u.hh).bind(day).fetch_all(&app.db).await?;
     let cursor: i64 = sqlx::query_scalar("select coalesce(max(seq),0) from changes where household_id=$1").bind(u.hh).fetch_one(&app.db).await?;
     let w = db::world(&app.db, u.hh, now, plan.as_ref().map_or(shop, |p| p.shop_date)).await?;
@@ -748,7 +778,10 @@ struct PlanReq {
 }
 async fn plans(State(app): S, u: User, Json(b): Json<PlanReq>) -> Res<Response> {
     let (s, _) = db::settings(&app.db, u.hh).await?;
-    let shop = b.shop_date.unwrap_or_else(|| next_shop(&s, today(&s, Utc::now())));
+    let shop = match b.shop_date {
+        Some(d) => d,
+        None => coming_shop(&app.db, u.hh, &s, today(&s, Utc::now())).await?,
+    };
     check_date(shop)?;
     let id = Uuid::new_v4();
     sqlx::query("insert into jobs (id, household_id, kind, dedupe, status) values ($1,$2,'plan-hand',$3,'bezig')").bind(id).bind(u.hh).bind(id.to_string()).execute(&app.db).await?;
@@ -780,7 +813,7 @@ async fn plan_accept(State(app): S, u: User, Path(id): Path<Uuid>) -> J {
     }
     let mut tx = app.db.begin().await?;
     sqlx::query("select 1 from households where id=$1 for update").bind(u.hh).execute(&mut *tx).await?;
-    if sqlx::query("select 1 from trips where household_id=$1 and shop_date=$2").bind(u.hh).bind(p.shop_date).fetch_optional(&mut *tx).await?.is_some() {
+    if sqlx::query("select 1 from trips where household_id=$1 and shop_date=$2 and status='onderweg'").bind(u.hh).bind(p.shop_date).fetch_optional(&mut *tx).await?.is_some() {
         return Err(ApiError::new(409, "al_vertrokken", "De lijst ligt vast sinds vertrek."));
     }
     sqlx::query("update plans set status='vervangen' where household_id=$1 and shop_date=$2 and status='actief'").bind(u.hh).bind(p.shop_date).execute(&mut *tx).await?;
@@ -904,7 +937,11 @@ async fn move_day(State(app): S, u: User, Json(b): Json<Move>) -> J {
             let to = if d.date == b.from { b.to } else if d.date == b.to { b.from } else { continue };
             let r = w.recipe(&d.recipe_id).ok_or_else(|| not_found("Recept"))?;
             let locked = d.locked;
-            *d = w.dinner(to, &schedule::day(&w.settings, &w.overrides, to), r);
+            let t = schedule::day(&w.settings, &w.overrides, to);
+            if let Some(e) = w.day_eaters(&t).into_iter().find(|e| w.hard_variant(r, e).is_err()) {
+                return Err(invalid("to", format!("{} past niet bij de dieetregels van {}, die op {} mee-eet.", r.name, e.name, planner::nl_date(to))));
+            }
+            *d = w.dinner(to, &t, r);
             d.locked = locked;
         }
         ds.sort_by_key(|d| d.date);
@@ -923,7 +960,7 @@ async fn choose_store(State(app): S, u: User, Json(b): Json<Choose>) -> J {
         return Err(not_found("Winkel"));
     }
     let w = db::world(&app.db, u.hh, Utc::now(), p.shop_date).await?;
-    Ok(Json(json!(publish(&app, u.hh, p.shop_date, p.advice.clone(), Some(b.store_id), "andere winkel", &w, false).await?)))
+    Ok(Json(json!(publish(&app, u.hh, p.shop_date, p.advice.clone(), Some(b.store_id), "andere winkel", &w, Publish::Active).await?)))
 }
 /// F042: exact dezelfde lijst bij alle winkels, plus bezorg- en afhaalscenario's. F051
 async fn compare(State(app): S, u: User) -> J {
@@ -978,7 +1015,7 @@ pub fn recipe_view(w: &planner::World, r: &Recipe, d: Option<&planner::Dinner>) 
 }
 async fn recipes(State(app): S, u: User) -> J {
     let w = world_now(&app, u.hh).await?;
-    let own: Vec<Value> = db::docs(&app.db, u.hh, "recept").await?;
+    let own: Vec<Value> = sqlx::query_scalar("select data || jsonb_build_object('id', id) from docs where household_id=$1 and kind='recept' order by updated_at, id").bind(u.hh).fetch_all(&app.db).await?;
     Ok(Json(json!({"recipes": w.recipes.iter().map(|r| {
         let mut v = recipe_view(&w, r, None);
         v["blocked"] = json!(w.eaters.iter().filter_map(|e| w.fits(r, e).err()).collect::<Vec<_>>());
@@ -1528,7 +1565,7 @@ async fn calendar(State(app): S, u: User, body: String) -> J {
             days.insert(la.date());
         }
     }
-    let w = db::world(&app.db, u.hh, now, next_shop(&s, today(&s, now))).await?;
+    let w = world_now(&app, u.hh).await?;
     for d in &days {
         let t = DayTemplate { busy: true, ..schedule::day(&w.settings, &w.overrides, *d) };
         db::put_doc(&mut tx, u.hh, "dag", db::day_id(*d), &json!({"date": d, "day": t}), None).await?;
@@ -1652,7 +1689,7 @@ async fn backups(State(app): S, u: User) -> J {
 }
 async fn backup_now(State(app): S, u: User) -> J {
     u.admin()?;
-    Ok(Json(backup::run(&app).await?))
+    Ok(Json(backup::run(&app, false).await?))
 }
 fn apk_dir(app: &App) -> Option<std::path::PathBuf> {
     // Een nieuwere APK in de datamap gaat vóór de meegeleverde.

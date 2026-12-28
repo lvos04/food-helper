@@ -174,6 +174,21 @@ pub fn validate(r: &Recipe, ing: &BTreeMap<String, Ingredient>) -> Result<(), St
     Ok(())
 }
 
+/// Een eigen recept noemt ingrediënten in gewone tekst. Wat in geen stap staat, komt met hoeveelheid in een eerste klaarzetstap.
+pub fn lay_out(r: &mut Recipe) {
+    let named: Vec<String> = r.steps.iter().flat_map(|s| placeholder().captures_iter(&s.text).map(|c| c[1].to_string()).collect::<Vec<_>>()).collect();
+    let mut rest: Vec<String> = vec![];
+    for a in r.ingredients.iter().chain(r.variants.iter().flat_map(|v| &v.ingredients)) {
+        let x = format!("{{{}}}", a.slug);
+        if !named.contains(&a.slug) && !rest.contains(&x) {
+            rest.push(x);
+        }
+    }
+    if !rest.is_empty() && !r.steps.is_empty() {
+        r.steps.insert(0, Step { kind: StepKind::Prep, minutes: 2, text: format!("Zet klaar: {}.", rest.join(", ")) });
+    }
+}
+
 /// F074: vult de hoeveelheden per stap in voor dit aantal porties.
 pub fn step_text(text: &str, scaled: &[Amount], ing: &BTreeMap<String, Ingredient>) -> String {
     let t = placeholder().replace_all(text, |c: &regex::Captures| {

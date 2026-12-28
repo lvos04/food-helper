@@ -1,0 +1,3 @@
+store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at,group,allergens
+ah,winkel,voorbeeld-1,Voorbeeld penne,500,g,99,,,kassabon,2027-01-02,penne,gluten
+jumbo,winkel,voorbeeld-1,Voorbeeld penne,500,g,95,,,kassabon,2027-01-02,penne,gluten

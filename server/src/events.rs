@@ -145,7 +145,10 @@ async fn apply(db: &mut PgConnection, hh: Uuid, user: Uuid, e: &Event, w: &plann
                     out.push(add_to_trip(db, hh, t, &x, w).await?);
                 } else {
                     let mut v = serde_json::to_value(&x)?;
-                    v["shop_date"] = json!(shop.unwrap_or_else(|| next_shop(&w.settings, day)));
+                    v["shop_date"] = json!(match shop {
+                        Some(d) => d,
+                        None => service::coming_shop(&mut *db, hh, &w.settings, day).await?,
+                    });
                     let id = Uuid::from_u128(e.event_id.as_u128().wrapping_add(k as u128));
                     db::put_doc(db, hh, "extra", id, &v, None).await?;
                     out.push(json!({"id": id, "name": x.name}));
@@ -170,7 +173,7 @@ async fn apply(db: &mut PgConnection, hh: Uuid, user: Uuid, e: &Event, w: &plann
                 return add_to_trip(db, hh, t, &need, w).await;
             }
             let mut v = serde_json::to_value(&need)?;
-            v["shop_date"] = json!(next_shop(&w.settings, day));
+            v["shop_date"] = json!(service::coming_shop(&mut *db, hh, &w.settings, day).await?);
             db::put_doc(db, hh, "extra", e.event_id, &v, None).await?;
             Ok(json!({"id": e.event_id, "name": x.name}))
         }
@@ -285,8 +288,21 @@ async fn apply(db: &mut PgConnection, hh: Uuid, user: Uuid, e: &Event, w: &plann
                 return Ok(json!({"al_geboekt": true}));
             }
             let mut short = vec![];
+            // Een vervanger die voor dit gerecht is gepland of gekocht, gaat in plaats van het origineel van de voorraad af.
+            let used: Vec<String> = sqlx::query_scalar(
+                "select l->>'group' from (
+                   select jsonb_array_elements(sp->'lines') l from plans, jsonb_array_elements(advice->'plans') sp where household_id=$1 and status='actief' and (sp->>'store_id')::uuid = store_id and shop_date > $2 - 8 and shop_date <= $2
+                   union all select i.line from trip_items i join trips t on t.id=i.trip_id where i.household_id=$1 and t.shop_date > $2 - 8 and t.shop_date <= $2) x
+                 where exists(select 1 from jsonb_array_elements(l->'uses') y where y->>'date' = $2::text and y->>'label' = $3)")
+                .bind(hh).bind(date).bind(&d.name).fetch_all(&mut *db).await?;
             for a in w.dinner_amounts(&d) {
-                let left = service::consume(db, hh, &a.slug, a.qty, w, &key).await?;
+                let mut left = service::consume(db, hh, &a.slug, a.qty, w, &key).await?;
+                let ing = w.ing(&a.slug);
+                for g in ing.subs.iter().filter(|g| used.contains(g) && w.ing(g).unit == ing.unit) {
+                    if left > 0 {
+                        left = service::consume(db, hh, g, left, w, &key).await?;
+                    }
+                }
                 if left > 0 {
                     short.push(json!({"group": a.slug, "qty": left}));
                 }

@@ -59,14 +59,14 @@ class Repo(private val c: Context) {
     suspend fun now(): JSONObject? = dao.cache("week")?.let { k -> View.apply(JSONObject(k.json), dao.out().filter { it.state in listOf("wacht", "verzonden") }.map { JSONObject(it.body) }) }
 
     // ---------- Netwerk ----------
-    suspend fun call(m: String, path: String, body: Any? = null, base: String = url, auth: Boolean = true): Any = withContext(Dispatchers.IO) {
+    suspend fun call(m: String, path: String, body: Any? = null, base: String = url, bearer: String? = token()): Any = withContext(Dispatchers.IO) {
         val k = URL("$base/api/v1$path").openConnection() as HttpURLConnection
         try {
             k.requestMethod = m
             k.connectTimeout = 6000
             k.readTimeout = 60000
             k.instanceFollowRedirects = false
-            if (auth) token()?.let { k.setRequestProperty("Authorization", "Bearer $it") }
+            bearer?.let { k.setRequestProperty("Authorization", "Bearer $it") }
             if (body != null) {
                 k.doOutput = true
                 k.setRequestProperty("Content-Type", if (body is String) "text/plain; charset=utf-8" else "application/json")
@@ -74,14 +74,15 @@ class Repo(private val c: Context) {
             }
             val st = k.responseCode
             val text = (if (st < 400) k.inputStream else k.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+            val v = runCatching { JSONTokener(text).nextValue() }.getOrNull()
+            if (!Answer.ours(st, v)) throw IOException("antwoord $st niet van onze server")
             offline.value = false
-            val v = runCatching { JSONTokener(text).nextValue() }.getOrNull() ?: JSONObject()
             if (st !in 200..299) {
                 val o = v as? JSONObject ?: JSONObject()
-                if (st == 401 && auth) login.value = false
+                if (st == 401 && bearer != null && bearer == token()) login.value = false
                 throw ApiError(st, (o.o("error") ?: o).s("message").ifEmpty { "De server gaf fout $st." }, o)
             }
-            v
+            v!!
         } catch (e: ApiError) { throw e } catch (e: IOException) { offline.value = true; throw IOException("Geen verbinding met de server.", e) } finally { k.disconnect() }
     }
     suspend fun get(p: String) = call("GET", p) as JSONObject
@@ -93,13 +94,16 @@ class Repo(private val c: Context) {
     suspend fun pair(address: String, code: String) = enter(Core.serverUrl(address), "/pair/claim", obj("code" to code))
     suspend fun signIn(address: String, name: String, pass: String) = enter(Core.serverUrl(address), "/login", obj("username" to name, "password" to pass, "client" to "android"))
     private suspend fun enter(base: String, path: String, b: JSONObject) {
-        val t = (call("POST", path, b, base, false) as JSONObject).s("token")
-        val old = prefs.getString("account", null)
-        save(base, t)
-        val me = get("/me")
+        val t = (call("POST", path, b, base, null) as JSONObject).s("token")
+        if (t.isEmpty()) throw IOException("Dit adres is geen Leon Food Manager.")
+        val me = call("GET", "/me", null, base, t) as JSONObject
         val account = me.s("id")
-        // Wachtende acties horen bij één account en gaan nooit mee naar een ander.
-        if (old != null && old != account) withContext(Dispatchers.IO) { FoodDb.get(c).clearAllTables() }
+        // Wachtende acties horen bij één account en gaan nooit mee naar een ander. Daarom eerst wissen, dan pas de nieuwe sleutel, en nooit tijdens het versturen.
+        one.withLock {
+            val old = prefs.getString("account", null)
+            if (old != null && old != account) withContext(Dispatchers.IO) { FoodDb.get(c).clearAllTables() }
+            save(base, t)
+        }
         prefs.edit { putString("account", account); putString("name", me.s("username")); putBoolean("notify", me.b("notify")) }
         login.value = true
         SyncWorker.periodic(c)
@@ -148,10 +152,11 @@ class Repo(private val c: Context) {
         while (true) {
             val o = dao.next() ?: break
             try {
-                call("POST", "/events", JSONObject(o.body))
+                if (!Answer.receipt(call("POST", "/events", JSONObject(o.body)), o.eventId)) throw IOException("geen ontvangstbewijs")
                 dao.mark(o.seq, "verzonden", null)
             } catch (e: ApiError) {
-                if (e.code == 401 || e.code == 429 || e.code >= 500) throw e
+                // Zonder ontvangstbewijs van deze actie is er niets beslist: bewaren en later opnieuw.
+                if (e.code == 401 || e.code == 429 || e.code >= 500 || !Answer.receipt(e.body, o.eventId)) throw e
                 val conflict = e.code == 409 && e.body.o("error")?.o("details")?.has("huidig") == true
                 dao.mark(o.seq, if (conflict) "conflict" else "geweigerd", e.body.put("text", e.message).toString())
             }

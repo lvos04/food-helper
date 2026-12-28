@@ -69,6 +69,18 @@ class CoreTest {
         assertNull(parseCents("-1"))
     }
 
+    @Test fun f083_alleen_een_eigen_antwoord_telt() {
+        val id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        assertFalse("inlogpagina van een hotspot", Answer.ours(200, "<html>"))
+        assertFalse("proxy tijdens herstart", Answer.ours(404, null))
+        assertFalse(Answer.ours(404, obj("status" to 404)))
+        assertTrue(Answer.ours(422, obj("code" to "ongeldig", "message" to "Kies een aantal.")))
+        val refused = obj("event_id" to id, "status" to "geweigerd", "error" to obj("code" to "conflict", "message" to "Intussen aangepast."))
+        assertTrue(Answer.ours(409, refused) && Answer.receipt(refused, id))
+        assertFalse(Answer.receipt(obj("ok" to true), id))
+        assertFalse(Answer.receipt(obj("event_id" to "ander"), id))
+    }
+
     @Test fun f079_spraakopdrachten() {
         assertEquals(Core.Say.NEXT, Core.command("Volgende stap"))
         assertEquals(Core.Say.BACK, Core.command("ga terug"))

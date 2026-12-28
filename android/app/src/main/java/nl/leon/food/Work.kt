@@ -51,7 +51,8 @@ class SyncWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     }
     companion object {
         private val net = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-        fun now(c: Context) = WorkManager.getInstance(c).enqueueUniqueWork("sync", ExistingWorkPolicy.APPEND_OR_REPLACE,
+        // Vervangen: een nieuwe actie of het openen van de app breekt door een lange wachttijd heen. Dubbel versturen kan geen kwaad.
+        fun now(c: Context) = WorkManager.getInstance(c).enqueueUniqueWork("sync", ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(net).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS).build())
         fun periodic(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork("ronde", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).setConstraints(net).setInputData(androidx.work.workDataOf("poll" to true)).build())
