@@ -1,0 +1,3141 @@
+[
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 81,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 323,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 69,
+        "deposit_each": 15,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1473
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 343,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 202,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 560
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 95,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 380
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 207,
+        "deposit_each": 15,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 124,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 258,
+        "deposit_each": 15,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2181
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 388,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1552
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 226,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 227,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 228,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 289,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [],
+    "total": 2824
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 165,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 175,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 66,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 708
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 400,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 238,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 364,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 2,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2770
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 148,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 63,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [],
+    "total": 1055
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 220,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 110,
+        "deposit_each": 15,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 856
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 256,
+        "deposit_each": 15,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 99,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 669
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 236,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 296,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 398,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 439,
+        "deposit_each": 15,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1879
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 105,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 315
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 263,
+        "deposit_each": 15,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 210,
+        "deposit_each": 15,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1588
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 415,
+        "deposit_each": 15,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 570
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 445,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 434,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 148,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2739
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 286,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 51,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 337
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 124,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 124
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 118,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 142,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 638
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 284,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1136
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 371,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 742
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 323,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 352,
+        "deposit_each": 15,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2804
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 312,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 407,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 129,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 134,
+        "deposit_each": 15,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000003",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2287
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 89,
+        "deposit_each": 15,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 75,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 566
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 352,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [],
+    "total": 1056
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 205,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 242,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [],
+    "total": 1993
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 317,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [],
+    "total": 317
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 395,
+        "deposit_each": 15,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 740
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 142,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 94,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 195,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 2,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1211
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 383,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 129,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 271,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 132,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 3392
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 130,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 184,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 730
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 219,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 278,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 403,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 445,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1598
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 64,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 388,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1356
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 412,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [],
+    "total": 824
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 384,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 222,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 361,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2130
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 298,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 167,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 392,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [],
+    "total": 3486
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 387,
+        "deposit_each": 15,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 149,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 54,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 285,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1457
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 300,
+        "deposit_each": 15,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 253,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 309,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 291,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1417
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 57,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 290,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 353,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 210,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 2,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1665
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 322,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 85,
+        "deposit_each": 15,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 522
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 158,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 248,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 564
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 130,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 441,
+        "deposit_each": 15,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 2,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1558
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 68,
+        "deposit_each": 15,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 190,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 175,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 748
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 400,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 900
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 237,
+        "deposit_each": 15,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 95,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 441,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 304,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 4026
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 111,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 238,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 377,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 129,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [],
+    "total": 3529
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 362,
+        "deposit_each": 15,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 156,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 753
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 315,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 112,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 396
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 254,
+        "deposit_each": 0,
+        "count": 1
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 344,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 86,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 84,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000003",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "n_for_price",
+          "n": 2,
+          "cents": 300
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1149
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 141,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 147,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 59,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 417,
+        "deposit_each": 0,
+        "count": 1
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000003",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1334
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 422,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 316,
+        "deposit_each": 0,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 158,
+        "deposit_each": 0,
+        "count": 3
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2898
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 360,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 310,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 58,
+        "deposit_each": 15,
+        "count": 1
+      }
+    ],
+    "offers": [],
+    "total": 2393
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 80,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 414,
+        "deposit_each": 15,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 378,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 152,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [],
+    "total": 2238
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 364,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 265,
+        "deposit_each": 0,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 243,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2958
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 183,
+        "deposit_each": 0,
+        "count": 5
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 1,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 831
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 98,
+        "deposit_each": 15,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 387,
+        "deposit_each": 15,
+        "count": 5
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 109,
+        "deposit_each": 15,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000004",
+        "unit_cents": 247,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000004"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 2,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002",
+          "00000000-0000-0000-0000-000000000003"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 2326
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 303,
+        "deposit_each": 15,
+        "count": 3
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 414,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001",
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 3,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 738
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 127,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "unit_price",
+          "cents": 99
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 198
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 393,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 96,
+        "deposit_each": 0,
+        "count": 4
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "percent_off",
+          "pct": 25
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1564
+  },
+  {
+    "items": [
+      {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "unit_cents": 445,
+        "deposit_each": 0,
+        "count": 4
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000002",
+        "unit_cents": 370,
+        "deposit_each": 0,
+        "count": 2
+      },
+      {
+        "product_id": "00000000-0000-0000-0000-000000000003",
+        "unit_cents": 128,
+        "deposit_each": 0,
+        "count": 2
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-0000-0000-000000000064",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000001"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 3,
+          "m": 2
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": 4,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000065",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [
+          "00000000-0000-0000-0000-000000000002"
+        ],
+        "kind": {
+          "type": "buy_n_pay_m",
+          "n": 2,
+          "m": 1
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      },
+      {
+        "id": "00000000-0000-0000-0000-000000000066",
+        "chain": "ah",
+        "store_id": null,
+        "product_ids": [],
+        "kind": {
+          "type": "second_half"
+        },
+        "valid_from": "2027-01-03",
+        "valid_to": "2027-01-03",
+        "needs_card": false,
+        "max_items": null,
+        "private_to": null,
+        "confirmed": true
+      }
+    ],
+    "total": 1961
+  }
+]

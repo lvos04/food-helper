@@ -1,0 +1,8 @@
+*
+!server/Cargo.toml
+!server/Cargo.lock
+!server/src
+!server/data
+!server/migrations
+!server/web
+!deploy/android

@@ -1,0 +1,88 @@
+package nl.leon.food
+
+import android.content.Context
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Losse stappen; scripts/telefoonproef.sh draait ze in volgorde, elk in een nieuw proces. */
+@RunWith(AndroidJUnit4::class)
+class PhoneTest {
+    @get:Rule val ui = createEmptyComposeRule()
+    private val c: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val r get() = c.repo
+    private fun open(f: () -> Unit) = ActivityScenario.launch(MainActivity::class.java).use { f() }
+    private fun see(t: String) = ui.waitUntil(20_000) { ui.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    private fun tab(t: String) = ui.onNode(hasText(t) and hasClickAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected)).performClick()
+
+    @Test fun aanmelden() {
+        open {
+            see("Koppelcode scannen")
+            ui.onNodeWithText("Aanmelden met naam en wachtwoord").performScrollTo().performClick()
+            ui.onNodeWithText("Adres van de server").performScrollTo().performTextReplacement("10.0.2.2:8080")
+            ui.onNodeWithText("Gebruikersnaam").performScrollTo().performTextReplacement("Leon")
+            ui.onNodeWithText("Wachtwoord").performScrollTo().performTextReplacement("proefwachtwoord")
+            ui.onNodeWithText("Aanmelden").performScrollTo().performClick()
+            see("Boodschappen")
+        }
+        val raw = c.getSharedPreferences("food", 0).all.toString()
+        assertFalse("wachtwoord mag niet op de telefoon staan", raw.contains("proefwachtwoord"))
+    }
+
+    @Test fun schermen() {
+        open {
+            see("Boodschappen")
+            tab("Week"); see("Waarom deze winkel?")
+            ui.onAllNodesWithText("Recept").onFirst().performScrollTo().performClick(); see("kcal")
+        }
+        open {
+            tab("Lijst"); see("Vertrek")
+            ui.onNodeWithText("Vertrek").performClick(); see("In de kar")
+            tab("Voorraad"); see("Foto van de kast")
+            tab("Meer"); see("Kassabon fotograferen")
+        }
+        runBlocking { val w = r.now()!!; assertNotNull(w.o("trip")); assertTrue(w.o("recipes")!!.length() > 0) }
+    }
+
+    private fun waiting() = runBlocking { r.dao.out().filter { it.state == "wacht" } }
+
+    @Test fun offlineAfvinken() {
+        open {
+            tab("Lijst"); see("In de kar: €0,00")
+            ui.onAllNodes(isToggleable()).onFirst().performClick()
+            ui.waitUntil(10_000) { waiting().size == 1 }
+            ui.onAllNodes(isToggleable()).onFirst().assertIsOn()
+            see("wachten")
+        }
+        runBlocking { r.dao.addTimer(CookTimer(label = "Rijst", endsAt = System.currentTimeMillis() + 3_600_000)) }
+        assertTrue("moet echt offline zijn", runCatching { runBlocking { r.get("/me") } }.isFailure)
+    }
+
+    @Test fun naUpdateAllesBewaard() {
+        assertEquals(2, BuildConfig.VERSION_CODE)
+        assertTrue(r.loggedIn())
+        assertEquals(1, waiting().size)
+        runBlocking { assertEquals("Rijst", r.dao.timers().single().label) }
+        open { tab("Lijst"); see("In de kar"); ui.onAllNodes(isToggleable()).onFirst().assertIsOn() }
+    }
+
+    @Test fun synchroniseren() = runBlocking {
+        val end = System.currentTimeMillis() + 60_000
+        while (waiting().isNotEmpty() && System.currentTimeMillis() < end) { runCatching { r.sync() }; Thread.sleep(1000) }
+        r.sync()
+        val s = r.screen.first { it.week != null }
+        assertEquals("niets mag blijven wachten", 0, s.out.size)
+        val t = s.week!!.o("trip")!!
+        assertEquals(1, t.a("items").count { it.s("state") == "gepakt" })
+        assertTrue(t.a("items").any { it.o("line")!!.s("name").contains("brood", true) })
+        assertEquals("bedrag op telefoon gelijk aan server", r.get("/week").o("trip")!!.l("taken_cents"), t.l("taken_cents"))
+    }
+}

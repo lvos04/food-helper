@@ -180,7 +180,8 @@ pub async fn tick(app: &App, now: DateTime<Utc>) -> Res<()> {
         }
     }
     let h: u32 = now.with_timezone(&chrono_tz::Europe::Amsterdam).format("%H").to_string().parse().unwrap_or(0);
-    if h >= 3 {
+    // Een lege installatie heeft niets te bewaren.
+    if h >= 3 && sqlx::query_scalar::<_, bool>("select exists(select 1 from users)").fetch_one(&app.db).await? {
         once(app, None, "backup", &day_key, || async { crate::backup::run(app).await }).await?;
     }
     sqlx::query("delete from sessions where expires_at < now()").execute(&app.db).await?;

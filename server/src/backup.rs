@@ -57,6 +57,8 @@ pub fn decrypt(pass: &str, d: &[u8]) -> Res<Vec<u8>> {
 fn write_atomic(path: &Path, data: &[u8]) -> Res<()> {
     let tmp = path.with_extension("tmp");
     let mut f = std::fs::File::create(&tmp).map_err(io)?;
+    // Bevat accountgegevens: niet leesbaar voor andere gebruikers.
+    f.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o640)).map_err(io)?;
     f.write_all(data).and_then(|_| f.sync_all()).map_err(io)?;
     std::fs::rename(&tmp, path).map_err(io)
 }

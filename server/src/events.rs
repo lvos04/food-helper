@@ -62,7 +62,11 @@ fn field<T: serde::de::DeserializeOwned>(p: &Value, k: &str) -> Res<T> {
 }
 
 async fn item(db: &mut PgConnection, hh: Uuid, e: &Event) -> Res<(Uuid, Line, Item)> {
-    let id = e.entity_id.ok_or_else(|| invalid("entity_id", "Regel ontbreekt."))?;
+    let mut id = e.entity_id.ok_or_else(|| invalid("entity_id", "Regel ontbreekt."))?;
+    // Een regel die een telefoon offline toevoegde, kent het apparaat alleen onder het eigen event-ID.
+    if let Some(x) = sqlx::query_scalar::<_, Option<String>>("select receipt->'result'->0->>'id' from events where household_id=$1 and event_id=$2 and operation='toevoegen'").bind(hh).bind(id).fetch_optional(&mut *db).await?.flatten() {
+        id = x.parse().map_err(|_| not_found("Regel"))?;
+    }
     let r = sqlx::query("select i.*, t.status as ts from trip_items i join trips t on t.id=i.trip_id where i.household_id=$1 and i.id=$2 for update of i").bind(hh).bind(id).fetch_optional(&mut *db).await?.ok_or_else(|| not_found("Regel"))?;
     if r.get::<String, _>("ts") != "onderweg" {
         return Err(ApiError::new(409, "ronde_afgerond", "Deze winkelronde is al afgerond. Corrigeer de voorraad via Voorraad."));

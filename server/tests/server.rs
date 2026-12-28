@@ -232,6 +232,43 @@ async fn f083_f084_twee_telefoons_offline_dubbel_en_herstart() {
 }
 
 #[tokio::test]
+async fn f083_offline_toegevoegde_regel_kan_meteen_worden_afgevinkt() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let add = a.ev("toevoegen", None, json!({"text": "tandpasta"}));
+    a.post("/events", add.clone()).await;
+    a.post("/events", a.ev("afvinken", Some(&add["event_id"]), json!({}))).await;
+    let t = a.get(&format!("/trips/{}", t["id"].as_str().unwrap())).await;
+    let x = t["items"].as_array().unwrap().iter().find(|i| i["line"]["group"] == "tandpasta").unwrap();
+    assert_eq!(x["state"], "gepakt");
+}
+
+/// Dezelfde voorbeelden draaien in de Android-tests, zodat het bedrag zonder verbinding gelijk is. F092
+#[test]
+fn f092_gedeelde_rekenvoorbeelden_voor_android() {
+    use lfm::domain::{pricing, *};
+    let kinds = [OfferKind::UnitPrice { cents: 99 }, OfferKind::PercentOff { pct: 25 }, OfferKind::NForPrice { n: 2, cents: 300 }, OfferKind::BuyNPayM { n: 2, m: 1 }, OfferKind::BuyNPayM { n: 3, m: 2 }, OfferKind::SecondHalf];
+    let (mut seed, mut out) = (7u64, vec![]);
+    let mut rnd = |n: u64| { seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (seed >> 33) % n };
+    let store = Store { chain: "ah".into(), ..Default::default() };
+    for _ in 0..60 {
+        let ps: Vec<Product> = (0..1 + rnd(4)).map(|i| Product { id: Uuid::from_u128(i as u128 + 1), chain: "ah".into(), price_cents: Some(50 + rnd(400) as i64), deposit_cents: if rnd(4) == 0 { 15 } else { 0 }, ..Default::default() }).collect();
+        let items: Vec<(&Product, i64)> = ps.iter().map(|p| (p, 1 + rnd(5) as i64)).collect();
+        let day: NaiveDate = "2027-01-03".parse().unwrap();
+        let offers: Vec<Offer> = (0..rnd(4)).map(|i| Offer { id: Uuid::from_u128(100 + i as u128), chain: "ah".into(), store_id: None, product_ids: ps.iter().filter(|_| rnd(2) == 0).map(|p| p.id).collect(), kind: kinds[rnd(6) as usize].clone(), valid_from: day, valid_to: day, needs_card: false, max_items: (rnd(3) == 0).then(|| 1 + rnd(4) as i64), private_to: None, confirmed: true }).collect();
+        let t = pricing::price_basket(&items, &offers, &pricing::Ctx { date: day, store: &store, cards: &Default::default(), profiles: &[] });
+        out.push(json!({"items": items.iter().map(|(p, n)| json!({"product_id": p.id, "unit_cents": p.price_cents, "deposit_each": p.deposit_cents, "count": n})).collect::<Vec<_>>(), "offers": offers, "total": t.total()}));
+    }
+    let f = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/mand.json");
+    let new = serde_json::to_string_pretty(&out).unwrap() + "\n";
+    if std::env::var("LFM_VERNIEUW").is_ok() {
+        std::fs::write(f, &new).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(f).unwrap(), new, "draai met LFM_VERNIEUW=1 na een bewuste wijziging");
+}
+
+#[tokio::test]
 async fn f084_tegenstrijdig_aantal_geeft_409_en_ongeldig_veld_422() {
     let (_s, a) = ready().await;
     let w = a.get("/week").await;

@@ -1,0 +1,62 @@
+# Leon Food Manager voor TrueNAS (Apps > Custom App > Install via YAML) of gewone Docker Compose.
+# Vervang overal /mnt/tank/food door het pad van je eigen dataset. Er staan geen wachtwoorden in dit bestand.
+name: leon-food-manager
+services:
+  app:
+    image: ghcr.io/lvos04/food-helper:0.1.0
+    user: "568:568"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "30480:8080"
+    environment:
+      TZ: Europe/Amsterdam
+      DB_HOST: db
+      DB_PASSWORD_FILE: /data/config/db_password
+      # Versleutelde tweede back-up buiten de pool. Zie docs/HERSTEL.md.
+      # LFM_BACKUP_COPY_DIR: /kopie
+      # LFM_BACKUP_PASSPHRASE_FILE: /data/config/backup_passphrase
+      # Slimme hulp is uit zolang deze regels uit staan. Zie docs/SLIMME-HULP.md.
+      # ANTHROPIC_API_KEY_FILE: /data/config/anthropic_key
+      # ANTHROPIC_MODEL: ""
+      # ANTHROPIC_MICROCENT_PER_1K: ""
+      # OPENAI_API_KEY_FILE: /data/config/openai_key
+      # OPENAI_MODEL: ""
+      # OPENAI_MICROCENT_PER_1K: ""
+    volumes:
+      - /mnt/tank/food/config:/data/config
+      - /mnt/tank/food/media:/data/media
+      - /mnt/tank/food/exports:/data/exports
+      # - /mnt/anderepool/food-kopie:/kopie
+    networks: [web, intern]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  db:
+    image: postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
+    user: "568:568"
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: food
+      POSTGRES_DB: food
+      POSTGRES_PASSWORD_FILE: /run/food/db_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - /mnt/tank/food/db:/var/lib/postgresql/data
+      - /mnt/tank/food/config/db_password:/run/food/db_password:ro
+    networks: [intern]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U food -d food -h 127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128m
+networks:
+  web: {}
+  intern:
+    internal: true
