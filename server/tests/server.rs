@@ -1344,3 +1344,200 @@ async fn f086_gekochte_vervanger_gaat_bij_koken_van_de_voorraad_af() {
     a.post("/events", a.ev("gekookt", None, json!({"date": day["date"], "recipe_id": day["recipe_id"]}))).await;
     assert!(sum().await < before, "vervanger blijft ten onrechte op voorraad: {before}");
 }
+
+// ---------- Tweede beoordelingsronde ----------
+async fn shop_today(d: &Dev) -> Value {
+    let today = Utc::now().with_timezone(&chrono_tz::Europe::Amsterdam).date_naive();
+    d.settings(|x| x["shop_weekday"] = json!(today.weekday().num_days_from_monday())).await;
+    d.plan().await
+}
+fn has_allergen(group: &str, al: &[String]) -> bool {
+    lfm::domain::catalog::catalog().ingredients.get(group).is_some_and(|g| g.allergens.iter().any(|x| al.contains(x)))
+}
+async fn favourite(d: &Dev, group: &str, name: &str) {
+    let id = Uuid::new_v4();
+    d.put(&format!("/docs/favoriet/{id}"), json!({"data": {"id": id, "group": group, "name": name, "mode": "always", "packs": 1}})).await;
+}
+
+#[tokio::test]
+async fn f032_nieuwe_allergie_haalt_producten_van_de_open_lijst() {
+    let (_s, d) = ready().await;
+    let w = d.plan().await;
+    let t = d.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let al = menu(&w).iter().map(|x| hard_allergens(&x.1)).find(|a| !a.is_empty()).unwrap();
+    let unsafe_open = |t: &Value| t["items"].as_array().unwrap().iter().filter(|i| i["state"] == "open" && has_allergen(i["line"]["group"].as_str().unwrap(), &al)).count();
+    assert!(unsafe_open(&t) > 0);
+    allergic(&d, 1, &al).await;
+    let w = d.get("/week").await;
+    assert_eq!(unsafe_open(&w["trip"]), 0);
+    // Elk gerecht van het nieuwe menu heeft zijn spullen op de lijst of in huis.
+    for (date, r) in menu(&w) {
+        let name = lfm::domain::catalog::catalog().recipes.iter().find(|x| x.id == r).unwrap().name.clone();
+        assert!(w["trip"]["items"].as_array().unwrap().iter().any(|i| i["line"]["uses"].as_array().unwrap().iter().any(|u| u["label"] == json!(name) && u["date"] == json!(date))), "{date} {name}");
+    }
+    let bad = w["trip"]["items"].as_array().unwrap().iter().find(|i| i["line"]["quality"] == "dieet").unwrap().clone();
+    let (st, v) = d.call("POST", "/events", Some(d.ev("afvinken", Some(&bad["id"]), json!({})))).await;
+    assert_eq!(st, 422, "{v}");
+    // Na de aankoop staat er niets dubbel op de lijst.
+    confirm(&d).await;
+    let mut got = vec![];
+    for i in w["trip"]["items"].as_array().unwrap().iter().filter(|i| i["state"] == "open") {
+        d.post("/events", d.ev("afvinken", Some(&i["id"]), json!({}))).await;
+        got.push(i["line"]["product_id"].clone());
+    }
+    d.post("/events", d.ev("aankoop", Some(&t["id"]), json!({"paid_cents": 1000}))).await;
+    let left: Vec<String> = chosen(&d.get("/week").await)["lines"].as_array().unwrap().iter().filter(|l| !l["product_id"].is_null() && got.contains(&l["product_id"]) && l["uses"].as_array().unwrap().iter().any(|u| u["kind"] == "recept")).map(|l| l["name"].to_string()).collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[tokio::test]
+async fn f032_andere_eters_op_de_aankoopdag_en_in_het_weekschema() {
+    let c = lfm::domain::catalog::catalog();
+    for via_settings in [false, true] {
+        let (_s, d) = ready().await;
+        let e = d.get("/docs/eter").await;
+        let first = e[0]["data"]["id"].clone();
+        let soon = (Utc::now().date_naive().weekday().num_days_from_monday() + 2) % 7;
+        d.settings(|x| {
+            x["shop_weekday"] = json!(soon);
+            for t in x["week_a"].as_array_mut().unwrap() {
+                t["cook"] = json!(true);
+                t["eaters"] = json!([first]);
+            }
+        }).await;
+        let w = d.plan().await;
+        let day = menu(&w)[0].clone();
+        assert_eq!(json!(day.0), w["plan"]["shop_date"]);
+        d.post("/plan/lock", json!({"date": day.0, "locked": true})).await;
+        let g = c.recipes.iter().find(|r| r.id == day.1).unwrap().ingredients[0].slug.clone();
+        let x = d.get("/docs/eter").await[1].clone();
+        let mut v = x["data"].clone();
+        v["excluded"] = json!([g]);
+        d.put(&format!("/docs/eter/{}", x["id"].as_str().unwrap()), json!({"data": v})).await;
+        confirm(&d).await;
+        if via_settings {
+            d.settings(|x| x["week_a"].as_array_mut().unwrap().iter_mut().for_each(|t| t["eaters"] = Value::Null)).await;
+        } else {
+            d.put(&format!("/docs/dag/{}", Uuid::new_v4()), json!({"data": {"date": day.0, "day": {"cook": true}}})).await;
+        }
+        let now = menu(&d.get("/week").await).into_iter().find(|x| x.0 == day.0);
+        assert!(!now.is_some_and(|x| c.recipes.iter().find(|r| r.id == x.1).unwrap().ingredients.iter().any(|i| i.slug == g)), "{via_settings}");
+    }
+}
+
+#[tokio::test]
+async fn f006_verouderd_voorstel_is_niet_over_te_nemen() {
+    let (_s, d) = ready().await;
+    let day = Utc::now().date_naive();
+    let mut o = "store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at,group,allergens\n".to_string();
+    for c in ["ah", "jumbo"] {
+        o += &format!("{c},winkel,{c}-p1,Pindachips,500,g,10,,,test,{day},chips,pinda\n{c},winkel,{c}-p2,Veilige chips,500,g,90,,,test,{day},chips,geen\n");
+    }
+    import(&d, o).await;
+    favourite(&d, "chips", "Chips").await;
+    d.plan().await;
+    d.settings(|x| x["publish_mode"] = json!("akkoord")).await;
+    let p = d.plan().await["proposal"].clone();
+    allergic(&d, 1, &["pinda".into()]).await;
+    confirm(&d).await;
+    let (st, v) = d.call("POST", &format!("/plans/{}/accept", p.as_str().unwrap()), Some(json!({}))).await;
+    assert_eq!(st, 409, "{v}");
+    let w = d.get("/week").await;
+    let t = d.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let names: Vec<_> = t["items"].as_array().unwrap().iter().map(|i| i["line"]["name"].clone()).collect();
+    assert!(names.contains(&json!("Veilige chips")) && !names.contains(&json!("Pindachips")), "{names:?}");
+}
+
+#[tokio::test]
+async fn f004_geweigerde_verplaatsing_verandert_niets() {
+    let (_s, d) = ready().await;
+    let e = d.get("/docs/eter").await;
+    let ds = menu(&d.plan().await);
+    let i = (1..ds.len()).find(|i| !hard_allergens(&ds[*i].1).is_empty()).unwrap();
+    let j = (1..ds.len()).find(|j| *j != i).unwrap();
+    d.put(&format!("/docs/dag/{}", Uuid::new_v4()), json!({"data": {"date": ds[i].0, "day": {"cook": true, "eaters": [e[0]["data"]["id"]]}}})).await;
+    d.post("/plan/swap", json!({"date": ds[i].0, "recipe_id": ds[i].1})).await;
+    d.put(&format!("/docs/dag/{}", Uuid::new_v4()), json!({"data": {"date": ds[j].0, "day": {"cook": false}}})).await;
+    allergic(&d, 1, &hard_allergens(&ds[i].1)).await;
+    confirm(&d).await;
+    d.post("/plan/swap", json!({"date": ds[i].0, "recipe_id": ds[i].1})).await;
+    let before = d.get("/docs/dag").await;
+    let (st, v) = d.call("POST", "/plan/move", Some(json!({"from": ds[i].0, "to": ds[j].0}))).await;
+    assert_eq!(st, 422, "{v}");
+    assert_eq!(before, d.get("/docs/dag").await);
+}
+
+#[tokio::test]
+async fn f056_kleine_wijziging_na_de_aankoop_zet_niets_terug_op_de_lijst() {
+    let (_s, d) = ready().await;
+    shop_today(&d).await;
+    favourite(&d, "chips", "Chips").await;
+    d.post("/events", d.ev("toevoegen", None, json!({"text": "2 pakken wc-papier"}))).await;
+    let w = d.get("/week").await;
+    let t = d.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    for i in t["items"].as_array().unwrap() {
+        d.post("/events", d.ev("afvinken", Some(&i["id"]), json!({}))).await;
+    }
+    d.post("/events", d.ev("aankoop", Some(&t["id"]), json!({"paid_cents": 1000}))).await;
+    let day = menu(&d.get("/week").await)[1].0.clone();
+    d.post("/plan/lock", json!({"date": day, "locked": true})).await;
+    let left: Vec<_> = chosen(&d.get("/week").await)["lines"].as_array().unwrap().iter().map(|l| l["name"].clone()).collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[tokio::test]
+async fn f006_een_dag_te_laat_winkelen_kan() {
+    let (_s, d) = ready().await;
+    let y = Utc::now().with_timezone(&chrono_tz::Europe::Amsterdam).date_naive() - Days::new(1);
+    d.settings(|x| {
+        x["shop_weekday"] = json!(y.weekday().num_days_from_monday());
+        x["week_a"].as_array_mut().unwrap().iter_mut().for_each(|t| t["cook"] = json!(true));
+    }).await;
+    let j = d.post("/plans", json!({"shop_date": y})).await["job_id"].as_str().unwrap().to_string();
+    while d.get(&format!("/jobs/{j}")).await["status"] == "bezig" {
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    let past = menu(&d.get("/week").await)[0].clone();
+    assert_eq!(past.0, y.to_string());
+    let g = lfm::domain::catalog::catalog().recipes.iter().find(|r| r.id == past.1).unwrap().ingredients[0].slug.clone();
+    let x = d.get("/docs/eter").await[1].clone();
+    let mut v = x["data"].clone();
+    v["excluded"] = json!([g]);
+    d.put(&format!("/docs/eter/{}", x["id"].as_str().unwrap()), json!({"data": v})).await;
+    confirm(&d).await;
+    let w = d.get("/week").await;
+    let (st, v) = d.call("POST", "/trips", Some(json!({"plan_id": w["plan"]["id"]}))).await;
+    assert_eq!(st, 200, "{v}");
+}
+
+#[tokio::test]
+async fn f032_dieetwijziging_wordt_bewaard_ook_als_plannen_niet_kan() {
+    let (_s, d) = ready().await;
+    d.plan().await;
+    for x in d.get("/docs/winkel").await.as_array().unwrap() {
+        let mut v = x["data"].clone();
+        v["active"] = json!(false);
+        d.put(&format!("/docs/winkel/{}", x["id"].as_str().unwrap()), json!({"data": v})).await;
+    }
+    allergic(&d, 1, &["gluten".into()]).await;
+    assert!(d.get("/week").await["plan"].is_null());
+    let (_s, d) = ready().await;
+    d.plan().await;
+    for x in d.get("/docs/eter").await.as_array().unwrap() {
+        let (st, v) = d.call("DELETE", &format!("/docs/eter/{}", x["id"].as_str().unwrap()), None).await;
+        assert_eq!(st, 200, "{v}");
+    }
+    assert!(d.get("/week").await["plan"].is_null());
+}
+
+#[tokio::test]
+async fn f048_dieetwijziging_houdt_de_gekozen_winkel() {
+    let (_s, d) = ready().await;
+    let w = d.plan().await;
+    let other = w["plan"]["advice"]["plans"].as_array().unwrap().iter().find(|p| p["store_id"] != w["plan"]["store_id"]).unwrap()["store_id"].clone();
+    d.post("/plan/store", json!({"store_id": other})).await;
+    let w = d.get("/week").await;
+    d.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    allergic(&d, 1, &["lupine".into()]).await;
+    assert_eq!(d.get("/week").await["plan"]["store_id"], other);
+}

@@ -315,7 +315,7 @@ fun LazyListScope.tips(w: JSONObject) {
     }
     recipe?.let { d -> w.o("recipes")?.o(d)?.let { RecipeSheet(it) { recipe = null } } }
     swap?.let { SwapSheet(it) { swap = null } }
-    move?.let { d -> Sheet("${d.s("name")} verplaatsen", { move = null }) { (1L..7L).map { LocalDate.parse(w.o("plan")!!.s("shop_date")).plusDays(it).toString() }.filter { it != d.s("date") }.forEach { to -> Plain(day(to) + (View.dinner(w, to)?.let { " (ruilt met ${it.s("name")})" } ?: ""), Modifier.fillMaxWidth()) { run { r.post("/plan/move", obj("from" to d.s("date"), "to" to to)); r.sync(); move = null } } } } }
+    move?.let { d -> Sheet("${d.s("name")} verplaatsen", { move = null }) { (0L..6L).map { LocalDate.parse(w.o("plan")!!.s("shop_date")).plusDays(it).toString() }.filter { it != d.s("date") }.forEach { to -> Plain(day(to) + (View.dinner(w, to)?.let { " (ruilt met ${it.s("name")})" } ?: ""), Modifier.fillMaxWidth()) { run { r.post("/plan/move", obj("from" to d.s("date"), "to" to to)); r.sync(); move = null } } } } }
     why?.let { l -> Sheet("Dezelfde lijst bij elke winkel", { why = null }) { l.forEach { x -> Block(x.s("store_name")) { Price(x.l("checkout_cents")); Text(if (x.b("comparable")) "Compleet en actueel." else "Doet niet mee: ${x.strings("missing").size} zonder prijs, ${x.l("stale")} verouderd."); Plain("Deze winkel kiezen") { run { r.post("/plan/store", obj("store_id" to x.s("store_id"))); r.sync(); why = null } } } } } }
 }
 fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("name"), st.s("address")).filter { it.isNotEmpty() }.joinToString(" "); runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(q)))) }.onFailure { c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Adres", q)); Toast.makeText(c, "Er is geen kaartenapp gevonden. Het adres is gekopieerd.", Toast.LENGTH_LONG).show() } }
@@ -398,7 +398,7 @@ fun navigate(c: android.content.Context, st: JSONObject) { val q = listOf(st.s("
     val price = @Composable { if (l.s("quality") != "ontbreekt") Price(l.l("unit_cents") * n) }
     Row { Text("${n}x ${l.s("name")}", Modifier.weight(1f), textDecoration = if (done) TextDecoration.LineThrough else null); if (!big) price() }
     if (big) price()
-    val extra = listOfNotNull(if (out) "Uitverkocht" else null, l.s("offer").ifEmpty { null }, when (l.s("quality")) { "verouderd" -> "prijs verouderd"; "geschat" -> "prijs geschat"; "ontbreekt" -> "prijs onbekend"; else -> null }, l.a("uses").mapNotNull { it.s("label").ifEmpty { null } }.distinct().take(3).joinToString().ifEmpty { null })
+    val extra = listOfNotNull(if (out) "Uitverkocht" else null, l.s("offer").ifEmpty { null }, when (l.s("quality")) { "dieet" -> "past niet meer bij de dieetregels"; "verouderd" -> "prijs verouderd"; "geschat" -> "prijs geschat"; "ontbreekt" -> "prijs onbekend"; else -> null }, l.a("uses").mapNotNull { it.s("label").ifEmpty { null } }.distinct().take(3).joinToString().ifEmpty { null })
     if (extra.isNotEmpty()) Soft(extra.joinToString(" · "))
 }
 

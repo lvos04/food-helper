@@ -92,6 +92,9 @@ async fn apply(db: &mut PgConnection, hh: Uuid, user: Uuid, e: &Event, w: &plann
             if i.state == want {
                 return Ok(json!({"id": i.id, "state": i.state, "count": i.count, "version": i.version}));
             }
+            if want == "gepakt" && i.line.quality == service::UNSAFE {
+                return Err(ApiError::new(422, "dieetregels", format!("{} past niet meer bij de dieetregels. Kies een vervanger of laat het liggen.", i.line.name)));
+            }
             i.state = want.into();
             i.done_by = (want == "gepakt").then_some(user);
             set_item(db, hh, &i).await
@@ -355,16 +358,9 @@ async fn apply(db: &mut PgConnection, hh: Uuid, user: Uuid, e: &Event, w: &plann
 async fn add_to_trip(db: &mut PgConnection, hh: Uuid, trip: Uuid, x: &ExtraNeed, w: &planner::World) -> Res<Value> {
     let t = load_trip(db, hh, trip).await?;
     let mut w2 = w.clone();
+    service::only_dinners(&mut w2);
     w2.extras = vec![x.clone()];
-    w2.favs.clear();
     w2.lots.clear();
-    w2.settings.surprise_cents = 0;
-    w2.settings.fruit_moments = 0;
-    w2.settings.desserts = 0;
-    w2.eaters.iter_mut().for_each(|e| {
-        e.breakfast_days.clear();
-        e.lunch_days.clear();
-    });
     let sp = planner::price_menu(&w2, &t.store, t.shop_date, &[]);
     let l = sp.lines.into_iter().next().ok_or_else(|| invalid("text", "Kon dit niet toevoegen."))?;
     if let Some(i) = t.items.iter().find(|i| i.line.product_id == l.product_id && l.product_id.is_some() && i.state == "open") {

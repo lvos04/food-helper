@@ -443,6 +443,10 @@ async fn put_settings(State(app): S, u: User, Json(b): Json<Doc>) -> J {
     if *old.integrations.get("hub").unwrap_or(&false) && !*n.integrations.get("hub").unwrap_or(&false) {
         v3::drop_sessions(&app).await?;
     }
+    // Eet er op een dag iemand anders mee, dan gelden ook andere dieetregels.
+    if old.week_a != n.week_a || old.week_b != n.week_b {
+        recheck(&app, u.hh, Utc::now()).await?;
+    }
     Ok(Json(json!({"version": v})))
 }
 
@@ -715,7 +719,7 @@ async fn delete_doc(State(app): S, u: User, Path((kind, id)): Path<(String, Uuid
 }
 /// Alleen de gewijzigde dag krijgt een ander gerecht.
 async fn day_changed(app: &App, hh: Uuid, d: NaiveDate) -> Res<()> {
-    let r = sqlx::query_scalar::<_, NaiveDate>("select shop_date from plans where household_id=$1 and status='actief' and shop_date < $2 and shop_date >= $2 - 7 order by shop_date desc limit 1").bind(hh).bind(d).fetch_optional(&app.db).await?;
+    let r = sqlx::query_scalar::<_, NaiveDate>("select shop_date from plans where household_id=$1 and status='actief' and shop_date <= $2 and shop_date > $2 - 7 order by shop_date desc limit 1").bind(hh).bind(d).fetch_optional(&app.db).await?;
     if let Some(shop) = r {
         if let Err(e) = plan_days(app, hh, shop, Utc::now(), "dag gewijzigd", Some(&[d]), false).await {
             tracing::info!("dag niet herpland: {}", e.message);
@@ -815,6 +819,10 @@ async fn plan_accept(State(app): S, u: User, Path(id): Path<Uuid>) -> J {
     sqlx::query("select 1 from households where id=$1 for update").bind(u.hh).execute(&mut *tx).await?;
     if sqlx::query("select 1 from trips where household_id=$1 and shop_date=$2 and status='onderweg'").bind(u.hh).bind(p.shop_date).fetch_optional(&mut *tx).await?.is_some() {
         return Err(ApiError::new(409, "al_vertrokken", "De lijst ligt vast sinds vertrek."));
+    }
+    let newest: i32 = sqlx::query_scalar("select max(revision) from plans where household_id=$1 and shop_date=$2").bind(u.hh).bind(p.shop_date).fetch_one(&mut *tx).await?;
+    if p.revision != newest {
+        return Err(ApiError::new(409, "verouderd_plan", "Dit voorstel is verouderd. Ververs de week."));
     }
     sqlx::query("update plans set status='vervangen' where household_id=$1 and shop_date=$2 and status='actief'").bind(u.hh).bind(p.shop_date).execute(&mut *tx).await?;
     sqlx::query("update plans set status='actief' where id=$1").bind(id).execute(&mut *tx).await?;
@@ -919,11 +927,19 @@ async fn move_day(State(app): S, u: User, Json(b): Json<Move>) -> J {
     if !c.dinners.iter().any(|d| d.date == b.from) {
         return Err(not_found("Dag"));
     }
-    if b.to <= p.shop_date || b.to > p.shop_date + Days::new(7) {
+    if b.to < p.shop_date || b.to >= p.shop_date + Days::new(7) {
         return Err(invalid("to", "Kies een dag in deze week."));
     }
     let two = c.dinners.iter().any(|d| d.date == b.to);
     let w = db::world(&app.db, u.hh, Utc::now(), p.shop_date).await?;
+    // Eerst controleren, dan pas iets bewaren.
+    for d in &c.dinners {
+        let to = if d.date == b.from { b.to } else if d.date == b.to { b.from } else { continue };
+        let r = w.recipe(&d.recipe_id).ok_or_else(|| not_found("Recept"))?;
+        if let Err(e) = w.all_may(r, to) {
+            return Err(invalid("to", format!("{} past niet bij de dieetregels van {e}, die op {} mee-eet.", r.name, planner::nl_date(to))));
+        }
+    }
     let mut tx = app.db.begin().await?;
     if !two {
         for (d, cook) in [(b.from, false), (b.to, true)] {
@@ -938,9 +954,6 @@ async fn move_day(State(app): S, u: User, Json(b): Json<Move>) -> J {
             let r = w.recipe(&d.recipe_id).ok_or_else(|| not_found("Recept"))?;
             let locked = d.locked;
             let t = schedule::day(&w.settings, &w.overrides, to);
-            if let Some(e) = w.day_eaters(&t).into_iter().find(|e| w.hard_variant(r, e).is_err()) {
-                return Err(invalid("to", format!("{} past niet bij de dieetregels van {}, die op {} mee-eet.", r.name, e.name, planner::nl_date(to))));
-            }
             *d = w.dinner(to, &t, r);
             d.locked = locked;
         }
@@ -1268,6 +1281,9 @@ async fn event(State(app): S, u: User, Json(e): Json<Event>) -> Res<Response> {
         reprice_quietly(&app, u.hh, "lijst gewijzigd").await;
     }
     if st == 200 && e.operation == "aankoop" {
+        if let Err(x) = after_purchase(&app, u.hh, e.entity_id.unwrap_or_default(), Utc::now()).await {
+            tracing::warn!("menu na de aankoop niet herrekend: {}", x.message);
+        }
         if let Err(x) = measure_saving(&app, u.hh, e.entity_id.unwrap_or_default()).await {
             tracing::info!("besparing niet gemeten: {}", x.message);
         }

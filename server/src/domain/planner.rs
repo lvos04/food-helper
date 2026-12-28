@@ -257,6 +257,29 @@ impl World {
             (r.variants.is_empty() || s.variant.is_some()) && r.ingredients.iter().chain(own).all(|a| diet_ok(&self.ing(&a.slug), e))
         })
     }
+    /// Als `safe`, maar ook voor wie er op die dag nu mee-eet volgens het schema.
+    pub fn safe_now(&self, d: &Dinner) -> bool {
+        self.safe(d) && self.recipe(&d.recipe_id).is_some_and(|r| self.all_may(r, d.date).is_ok())
+    }
+    /// Mag iedereen die op deze dag mee-eet dit recept? Err: de eter bij wie het niet past.
+    pub fn all_may(&self, r: &Recipe, date: NaiveDate) -> Result<(), String> {
+        match self.day_eaters(&schedule::day(&self.settings, &self.overrides, date)).into_iter().find(|e| self.hard_variant(r, e).is_err()) {
+            Some(e) => Err(e.name.clone()),
+            None => Ok(()),
+        }
+    }
+    /// Past het product van deze regel nog bij de allergieën van wie het eet?
+    pub fn line_ok(&self, l: &Line) -> bool {
+        let Some(p) = l.product_id.and_then(|id| self.products.iter().find(|p| p.id == id)) else { return true };
+        // Een eigen snack hoeft alleen bij de eter zelf te passen.
+        let own: Option<Vec<Uuid>> = l.uses.iter().map(|u| (u.kind == "favoriet").then(|| self.favs.iter().find(|f| f.name == u.label && f.group == l.group)?.eater).flatten()).collect();
+        let relevant: BTreeSet<String> = match own {
+            Some(ids) if !ids.is_empty() => self.eaters.iter().filter(|e| ids.contains(&e.id)).flat_map(|e| e.allergies.clone()).collect(),
+            _ => self.all_allergies(),
+        };
+        product_safe(&p.allergens, &relevant)
+    }
+
     /// Een gepland gerecht dat mag blijven staan, zo nodig met andere variant of eters. None: niet meer veilig.
     pub fn refreshed(&self, d: &Dinner) -> Option<Dinner> {
         let r = self.recipe(&d.recipe_id)?;
@@ -775,6 +798,10 @@ impl<'a> Search<'a> {
         let mut out = vec![];
         for f in &w.favs {
             if f.skip_until.is_some_and(|d| self.date < d) {
+                continue;
+            }
+            // Al gekocht op deze aankoopdag: een kleine wijziging achteraf zet het niet opnieuw op de lijst.
+            if f.last_bought == Some(self.date) {
                 continue;
             }
             // F019: dezelfde gedeelde regel telt één keer, eigen porties blijven apart.

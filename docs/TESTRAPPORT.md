@@ -7,7 +7,7 @@ Stand: 28 december 2026. Prijzen en menu's in deze tests zijn verzonnen.
 | Proef | Omgeving | Uitslag |
 |---|---|---|
 | Rekenregels, planner, recepten en tekstherkenning | `cargo test --test kern` | 81 van 81 goed |
-| Server met echte PostgreSQL 16: proefroute, twee telefoons, rechten, gescheiden huishoudens, migraties, herstel, taken | `cargo test --test server` | 54 van 54 goed |
+| Server met echte PostgreSQL 16: proefroute, twee telefoons, rechten, gescheiden huishoudens, migraties, herstel, taken | `cargo test --test server` | 62 van 62 goed |
 | Tweede controle van de planner: alle mogelijke weken doorrekenen en vergelijken | `a_referentie_…` | goed |
 | Lokale rekenkern van de app gelijk aan de server | 60 gedeelde voorbeelden | goed |
 | Webbeheer, alle schermen, 400 en 1100 pixels, licht en donker | Chromium | goed |
@@ -22,7 +22,14 @@ Een aparte beoordelaar las alle code en vond vijftien fouten. Alle vijftien zijn
 
 De zwaarste punten gingen over allergieën: schaaldieren en weekdieren waren in de webapp niet op te slaan, een vastgezet of verplaatst gerecht hield geen rekening met een nieuwe allergie, en een eigen recept met een niet herkend ingrediënt kon worden goedgekeurd.
 
-Een tweede beoordelingsronde hoort vóór de definitieve uitgave en is nog niet gedaan.
+Een tweede beoordelaar controleerde daarna de herstelde onderdelen en vond acht fouten. Alle acht zijn hersteld en worden bewaakt door een servertest. De belangrijkste:
+
+- een nieuwe allergie tijdens het winkelen liet het onveilige product gewoon op de lijst staan;
+- een andere eter op de aankoopdag zelf werd niet meegenomen in de controle;
+- een voorstel van vóór de nieuwe allergie was nog over te nemen;
+- na het afronden kwamen vaste producten en losse boodschappen opnieuw op de lijst.
+
+Het herstel van deze tweede ronde is niet nog eens door een aparte beoordelaar bekeken.
 
 ## Nog niet uitgevoerd
 

@@ -131,13 +131,89 @@ pub async fn recheck(app: &App, hh: Uuid, now: DateTime<Utc>) -> Res<()> {
     let day = today(&s, now);
     let shops: Vec<NaiveDate> = sqlx::query_scalar("select shop_date from plans where household_id=$1 and status='actief' and shop_date > $2 - 7").bind(hh).bind(day).fetch_all(&app.db).await?;
     for shop in shops {
-        plan_days(app, hh, shop, now, "dieetregels gewijzigd", Some(&[]), true).await?;
+        match plan_days(app, hh, shop, now, "dieetregels gewijzigd", Some(&[]), true).await {
+            Ok(p) => fix_trip(app, hh, &p, now).await?,
+            // De wijziging zelf is al bewaard. Een plan dat niet meer te controleren is, mag niet actief blijven.
+            Err(e) if e.status < 500 => {
+                tracing::warn!("plan van {shop} ingetrokken: {}", e.message);
+                sqlx::query("update plans set status='vervangen' where household_id=$1 and shop_date=$2 and status='actief'").bind(hh).bind(shop).execute(&app.db).await?;
+                changed(&app.db, hh, "plan", "").await?;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+pub const UNSAFE: &str = "dieet";
+/// Gewijzigde dieetregels tijdens een winkelronde: onveilige producten gaan van de lijst en het vervangende gerecht komt erbij.
+async fn fix_trip(app: &App, hh: Uuid, plan: &Plan, now: DateTime<Utc>) -> Res<()> {
+    let Some(t) = open_trip(app, hh).await?.filter(|t| t.shop_date == plan.shop_date) else { return Ok(()) };
+    let w = db::world(&app.db, hh, now, plan.shop_date).await?;
+    let day = today(&w.settings, now);
+    let mut items = t.items.clone();
+    let mut tx = app.db.begin().await?;
+    for i in items.iter_mut() {
+        let bad = |u: &planner::Use| u.kind == "recept" && u.date.is_some_and(|d| w.recipes.iter().find(|r| r.name == u.label).is_some_and(|r| w.all_may(r, d).is_err()));
+        let had = i.line.uses.len();
+        i.line.uses.retain(|u| !bad(u));
+        if !w.line_ok(&i.line) || (had > 0 && i.line.uses.is_empty()) {
+            i.line.quality = UNSAFE.into();
+            i.state = "uitverkocht".into();
+        } else if i.line.uses.len() == had {
+            continue;
+        }
+        sqlx::query("update trip_items set line=$2, state=$3, version=version+1 where id=$1").bind(i.id).bind(serde_json::to_value(&i.line)?).bind(&i.state).execute(&mut *tx).await?;
+    }
+    let fresh: Vec<Dinner> = plan.chosen().map(|c| c.dinners.clone()).unwrap_or_default().into_iter()
+        .filter(|d| d.date >= day && !items.iter().any(|i| i.line.uses.iter().any(|u| u.date == Some(d.date) && u.label == d.name))).collect();
+    if !fresh.is_empty() {
+        let mut w2 = w.clone();
+        only_dinners(&mut w2);
+        let (store, shop) = (t.store.clone(), t.shop_date);
+        let sp = tokio::task::spawn_blocking(move || price_menu(&w2, &store, shop, &fresh)).await.map_err(|e| ApiError::new(500, "planner", e.to_string()))?;
+        for l in &sp.lines {
+            sqlx::query("insert into trip_items (id, household_id, trip_id, line, count) values ($1,$2,$3,$4,$5)")
+                .bind(Uuid::new_v4()).bind(hh).bind(t.id).bind(serde_json::to_value(l)?).bind(l.count.max(i64::from(l.quality == "ontbreekt"))).execute(&mut *tx).await?;
+        }
+    }
+    changed(&mut *tx, hh, "ronde", &t.id.to_string()).await?;
+    tx.commit().await?;
+    Ok(())
+}
+/// Alleen de avondmaaltijden rekenen, zonder vaste producten, losse boodschappen, ontbijt en lunch.
+pub fn only_dinners(w: &mut World) {
+    w.extras.clear();
+    w.favs.clear();
+    w.settings.surprise_cents = 0;
+    w.settings.fruit_moments = 0;
+    w.settings.desserts = 0;
+    w.eaters.iter_mut().for_each(|e| {
+        e.breakfast_days.clear();
+        e.lunch_days.clear();
+    });
+}
+/// Na een afgeronde ronde zijn toetjes, fruit en verrassing voor deze week al gekozen.
+async fn bought(app: &App, hh: Uuid, shop: NaiveDate, w: &mut World) -> Res<bool> {
+    let done: bool = sqlx::query_scalar("select exists(select 1 from trips where household_id=$1 and shop_date=$2 and status='afgerond')").bind(hh).bind(shop).fetch_one(&app.db).await?;
+    if done {
+        w.settings.surprise_cents = 0;
+        w.settings.fruit_moments = 0;
+        w.settings.desserts = 0;
+    }
+    Ok(done)
+}
+/// Na het afronden: is het menu tijdens de ronde gewijzigd, reken dan opnieuw met wat er nu in huis is.
+pub async fn after_purchase(app: &App, hh: Uuid, trip: Uuid, now: DateTime<Utc>) -> Res<()> {
+    let (shop, old): (NaiveDate, Uuid) = sqlx::query_as("select shop_date, plan_id from trips where household_id=$1 and id=$2").bind(hh).bind(trip).fetch_one(&app.db).await?;
+    if let Some(p) = plan_for(app, hh, shop).await?.filter(|p| p.id != old) {
+        reprice(app, hh, &p, now, "na de aankoop", |_, _| Ok(())).await?;
     }
     Ok(())
 }
 /// Met `only` worden alleen die dagen opnieuw gekozen; de rest van de week blijft exact gelijk. F004/F005
 pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>, reason: &str, only: Option<&[NaiveDate]>, safety: bool) -> Res<Plan> {
-    let w = db::world(&app.db, hh, now, shop).await?;
+    let mut w = db::world(&app.db, hh, now, shop).await?;
+    let bought = bought(app, hh, shop, &mut w).await?;
     if !w.stores.iter().any(|s| s.active) {
         return Err(ApiError::new(409, "geen_winkels", "Stel eerst minstens één winkel in."));
     }
@@ -164,9 +240,10 @@ pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>,
     if !w.settings.hard_rules_confirmed {
         advice.reason = format!("Voorbeeld. Bevestig eerst de dieetregels van alle eters. {}", advice.reason);
     }
-    let store = pick_store(&w, &advice);
+    // Een dieetwijziging verandert niets aan de zelfgekozen winkel.
+    let keep = old.as_ref().and_then(|p| p.store_id).filter(|id| safety && advice.plans.iter().any(|p| p.store_id == *id));
+    let store = keep.or_else(|| pick_store(&w, &advice));
     // Na de aankoop is een volledig nieuw menu alleen een voorstel; de boodschappen zijn al in huis.
-    let bought: bool = sqlx::query_scalar("select exists(select 1 from trips where household_id=$1 and shop_date=$2)").bind(hh).bind(shop).fetch_one(&app.db).await?;
     let mode = if safety {
         Publish::Safety
     } else if only.is_none() && old.is_some() && (bought || w.settings.publish_mode != "automatisch") {
@@ -181,7 +258,8 @@ pub async fn plan_days(app: &App, hh: Uuid, shop: NaiveDate, now: DateTime<Utc>,
 
 /// Zelfde menu, opnieuw geprijsd bij alle winkels (losse boodschap, andere winkel, andere dag).
 pub async fn reprice(app: &App, hh: Uuid, plan: &Plan, now: DateTime<Utc>, reason: &str, edit: impl FnOnce(&World, &mut Vec<Dinner>) -> Res<()>) -> Res<Plan> {
-    let w = db::world(&app.db, hh, now, plan.shop_date).await?;
+    let mut w = db::world(&app.db, hh, now, plan.shop_date).await?;
+    bought(app, hh, plan.shop_date, &mut w).await?;
     let mut mine = plan.chosen().map(|p| p.dinners.clone()).unwrap_or_default();
     edit(&w, &mut mine)?;
     let shop = plan.shop_date;
@@ -308,8 +386,10 @@ pub async fn start_trip(app: &App, hh: Uuid, plan_id: Uuid) -> Res<Trip> {
     if !w.settings.hard_rules_confirmed {
         return Err(ApiError::new(409, "dieetregels", "De dieetregels zijn gewijzigd. Bevestig ze eerst opnieuw."));
     }
-    if sp.dinners.iter().any(|d| d.date >= plan.shop_date && !w.safe(d)) {
-        return Err(ApiError::new(409, "verouderd_plan", "Een gerecht past niet meer bij de dieetregels. Bereken de week opnieuw."));
+    // Wat al voorbij is, houdt het winkelen niet tegen.
+    let day = today(&w.settings, Utc::now());
+    if sp.dinners.iter().any(|d| d.date >= day && !w.safe_now(d)) || !sp.lines.iter().all(|l| w.line_ok(l)) {
+        return Err(ApiError::new(409, "verouderd_plan", "Een gerecht of product past niet meer bij de dieetregels. Bereken de week opnieuw."));
     }
     let store = w.stores.iter().find(|s| s.id == sp.store_id).ok_or_else(|| not_found("Winkel"))?;
     let profiles: Vec<Uuid> = w.eaters.iter().map(|e| e.id).collect();
@@ -391,6 +471,13 @@ pub async fn purchase(db: &mut PgConnection, hh: Uuid, trip_id: Uuid, paid: Opti
                     db::put_doc(db, hh, "favoriet", f.id, &f, None).await?;
                 }
             }
+        }
+    }
+    // Losse boodschappen die gekocht zijn, hoeven niet nog eens op de lijst.
+    let got: Vec<&str> = taken.iter().flat_map(|i| &i.line.uses).filter(|u| u.kind == "extra").map(|u| u.label.as_str()).collect();
+    for r in sqlx::query("select id, data->>'name' as name from docs where household_id=$1 and kind='extra' and data->>'shop_date'=$2").bind(hh).bind(t.shop_date.to_string()).fetch_all(&mut *db).await? {
+        if r.get::<Option<String>, _>("name").is_some_and(|n| got.contains(&n.as_str())) {
+            db::del_doc(&mut *db, hh, "extra", r.get("id")).await?;
         }
     }
     sqlx::query("update trips set status='afgerond' where id=$1").bind(trip_id).execute(&mut *db).await?;
