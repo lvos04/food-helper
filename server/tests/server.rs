@@ -1,0 +1,892 @@
+//! Integratietests tegen een echte PostgreSQL 16 en een echte HTTP-poort. Elke test heeft een eigen lege database.
+//! Adres via TEST_DATABASE_URL, standaard postgres://postgres@localhost:5499/postgres
+use chrono::{DateTime, Datelike, Days, Duration, NaiveDate, Utc};
+use lfm::{api, backup, db, jobs, service, sources, v3, App, Config};
+use reqwest::Client;
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+use uuid::Uuid;
+
+struct Srv {
+    app: App,
+    url: String,
+    dir: std::path::PathBuf,
+}
+#[derive(Clone)]
+struct Dev {
+    url: String,
+    token: String,
+    name: String,
+}
+
+async fn fresh_db() -> sqlx::PgPool {
+    let base = std::env::var("TEST_DATABASE_URL").unwrap_or("postgres://postgres@localhost:5499/postgres".into());
+    let admin = sqlx::PgPool::connect(&base).await.expect("PostgreSQL voor de tests");
+    let name = format!("t{}", Uuid::new_v4().simple());
+    sqlx::query(&format!("create database {name}")).execute(&admin).await.unwrap();
+    admin.close().await;
+    let (b, _) = base.rsplit_once('/').unwrap();
+    sqlx::postgres::PgPoolOptions::new().max_connections(8).connect(&format!("{b}/{name}")).await.unwrap()
+}
+async fn start(edit: impl FnOnce(&mut Config)) -> Srv {
+    let pool = fresh_db().await;
+    db::MIGRATOR.run(&pool).await.unwrap();
+    let dir = std::env::temp_dir().join(format!("lfm-{}", Uuid::new_v4().simple()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut cfg = Config::from_env();
+    cfg.data_dir = dir.clone();
+    edit(&mut cfg);
+    let app = App { db: pool, cfg: Arc::new(cfg), http: Client::builder().no_proxy().build().unwrap() };
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    let r = api::router(app.clone()).into_make_service_with_connect_info::<std::net::SocketAddr>();
+    tokio::spawn(async move { axum::serve(l, r).await.unwrap() });
+    Srv { app, url, dir }
+}
+fn http() -> Client {
+    Client::builder().no_proxy().build().unwrap()
+}
+impl Dev {
+    async fn call(&self, m: &str, p: &str, b: Option<Value>) -> (u16, Value) {
+        let mut r = http().request(m.parse().unwrap(), format!("{}/api/v1{p}", self.url)).bearer_auth(&self.token);
+        if let Some(b) = b {
+            r = r.json(&b);
+        }
+        let r = r.send().await.unwrap();
+        (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
+    }
+    async fn get(&self, p: &str) -> Value {
+        let (s, v) = self.call("GET", p, None).await;
+        assert_eq!(s, 200, "GET {p}: {v}");
+        v
+    }
+    async fn post(&self, p: &str, b: Value) -> Value {
+        let (s, v) = self.call("POST", p, Some(b)).await;
+        assert!(s < 300, "POST {p}: {s} {v}");
+        v
+    }
+    async fn put(&self, p: &str, b: Value) -> Value {
+        let (s, v) = self.call("PUT", p, Some(b)).await;
+        assert_eq!(s, 200, "PUT {p}: {v}");
+        v
+    }
+    fn ev(&self, op: &str, entity: Option<&Value>, payload: Value) -> Value {
+        json!({"event_id": Uuid::new_v4(), "device_id": self.name, "entity_id": entity, "operation": op, "payload": payload})
+    }
+    async fn settings(&self, f: impl FnOnce(&mut Value)) {
+        let mut s = self.get("/settings").await;
+        f(&mut s["data"]);
+        self.put("/settings", json!({"data": s["data"], "base_version": s["version"]})).await;
+    }
+    async fn hh(&self, app: &App) -> Uuid {
+        let me = self.get("/me").await;
+        sqlx::query_scalar("select household_id from users where id=$1").bind(me["id"].as_str().unwrap().parse::<Uuid>().unwrap()).fetch_one(&app.db).await.unwrap()
+    }
+    async fn plan(&self) -> Value {
+        let j = self.post("/plans", json!({})).await["job_id"].as_str().unwrap().to_string();
+        for _ in 0..600 {
+            let s = self.get(&format!("/jobs/{j}")).await;
+            if s["status"] != "bezig" {
+                assert_eq!(s["status"], "klaar", "{s}");
+                return self.get("/week").await;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        panic!("planning duurt te lang")
+    }
+}
+async fn first_user(s: &Srv) -> Dev {
+    let code = api::setup_code(&s.app).await.unwrap().unwrap();
+    let r: Value = http().post(format!("{}/api/v1/setup", s.url)).json(&json!({"code": code, "username": "Leon", "password": "testwachtwoord1", "client": "android"})).send().await.unwrap().json().await.unwrap();
+    let d = Dev { url: s.url.clone(), token: r["token"].as_str().unwrap_or_else(|| panic!("{r}")).into(), name: "telefoon-a".into() };
+    d.settings(|x| x["integrations"]["checkjebon"] = json!(false)).await;
+    d
+}
+async fn member(s: &Srv, admin: &Dev, name: &str) -> Dev {
+    let c = admin.post("/invite", json!({})).await;
+    let r: Value = http().post(format!("{}/api/v1/invite/accept", s.url)).json(&json!({"code": c["code"], "username": name, "password": "testwachtwoord2", "client": "android"})).send().await.unwrap().json().await.unwrap();
+    Dev { url: s.url.clone(), token: r["token"].as_str().unwrap_or_else(|| panic!("{r}")).into(), name: "telefoon-b".into() }
+}
+/// Testprijzen: elk ingrediënt bij beide winkels één pak. Duidelijk gemerkt als test.
+fn csv(factor: i64, day: NaiveDate) -> String {
+    let mut o = "store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at,group,allergens\n".to_string();
+    for (k, i) in lfm::domain::catalog::catalog().ingredients.values().enumerate() {
+        for (j, c) in ["ah", "jumbo"].iter().enumerate() {
+            let (a, u) = match i.unit { lfm::domain::Unit::G => (500, "g"), lfm::domain::Unit::Ml => (1000, "ml"), _ => (6, "stuk") };
+            let al = if i.allergens.is_empty() { "geen".into() } else { i.allergens.join("+") };
+            o += &format!("{c},winkel,{c}-{k},{},{a},{u},{},,,test,{day},{},{al}\n", i.name, (100 + (k as i64 * 37) % 200 + j as i64 * 15) * factor, i.slug);
+        }
+    }
+    o
+}
+async fn import(d: &Dev, body: String) -> (u16, Value) {
+    let r = http().post(format!("{}/api/v1/import/prices", d.url)).bearer_auth(&d.token).body(body).send().await.unwrap();
+    (r.status().as_u16(), r.json().await.unwrap())
+}
+async fn stores(d: &Dev) -> Vec<Uuid> {
+    let mut v = vec![];
+    for (c, n) in [("ah", "Albert Heijn"), ("jumbo", "Jumbo")] {
+        let id = Uuid::new_v4();
+        d.put(&format!("/docs/winkel/{id}"), json!({"data": {"chain": c, "name": n, "active": true}})).await;
+        v.push(id);
+    }
+    v
+}
+async fn confirm(d: &Dev) {
+    let e = d.get("/docs/eter").await;
+    let l: Vec<Value> = e.as_array().unwrap().iter().map(|x| json!({"id": x["data"]["id"], "allergies": x["data"]["allergies"], "diets": x["data"]["diets"]})).collect();
+    d.post("/rules/confirm", json!({ "eaters": l })).await;
+}
+/// Volledige proefroute tot en met een actief weekplan.
+async fn ready() -> (Srv, Dev) {
+    let s = start(|_| {}).await;
+    let d = first_user(&s).await;
+    stores(&d).await;
+    let (st, v) = import(&d, csv(1, Utc::now().date_naive())).await;
+    assert_eq!(st, 200, "{v}");
+    confirm(&d).await;
+    (s, d)
+}
+fn chosen(w: &Value) -> Value {
+    w["plan"]["advice"]["plans"].as_array().unwrap().iter().find(|p| p["store_id"] == w["plan"]["store_id"]).unwrap().clone()
+}
+
+#[tokio::test]
+async fn f112_eerste_installatie_en_lokaal_beheer() {
+    let s = start(|_| {}).await;
+    let u = format!("{}/api/v1", s.url);
+    assert_eq!(http().get(format!("{}/health/ready", s.url)).send().await.unwrap().status(), 200);
+    assert_eq!(http().get(format!("{u}/week")).send().await.unwrap().status(), 401);
+    let code = api::setup_code(&s.app).await.unwrap().unwrap();
+    let body = |c: &str, p: &str| json!({"code": c, "username": "Leon", "password": p});
+    let send = |b: Value| { let r = http().post(format!("{u}/setup")).json(&b); async move { r.send().await.unwrap() } };
+    assert_eq!(send(body("FOUT-CODE", "testwachtwoord1")).await.status(), 403);
+    assert_eq!(send(body(&code, "kort")).await.status(), 422);
+    let r = send(body(&code, "testwachtwoord1")).await;
+    assert_eq!(r.status(), 200);
+    let c = r.headers()["set-cookie"].to_str().unwrap().to_string();
+    assert!(c.contains("HttpOnly") && c.contains("SameSite=Strict"));
+    let c = c.split(';').next().unwrap().to_string();
+    // De code werkt precies één keer.
+    assert_eq!(send(body(&code, "testwachtwoord1")).await.status(), 403);
+    assert!(api::setup_code(&s.app).await.unwrap().is_none());
+    // Een wijziging vanaf een andere site mist de kop en wordt geweigerd.
+    let p = |h: bool| { let r = http().post(format!("{u}/plans")).header("cookie", &c).json(&json!({})); if h { r.header("x-lfm", "1") } else { r } };
+    assert_eq!(p(false).send().await.unwrap().status(), 403);
+    assert_eq!(p(true).send().await.unwrap().status(), 202);
+    // Vijf foute wachtwoorden, dan wachten.
+    for i in 0..6 {
+        let st = http().post(format!("{u}/login")).json(&json!({"username": "leon", "password": "verkeerd-wachtwoord"})).send().await.unwrap().status();
+        assert_eq!(st, if i < 5 { 401 } else { 429 });
+    }
+}
+
+#[tokio::test]
+async fn f082_proefroute_van_prijzen_tot_weekoverzicht() {
+    let s = start(|_| {}).await;
+    let d = first_user(&s).await;
+    stores(&d).await;
+    let (_, v) = import(&d, csv(1, Utc::now().date_naive())).await;
+    assert!(v["imported"].as_i64().unwrap() > 100);
+    // Zonder bevestigde dieetregels is het een voorbeeld en kan niemand vertrekken. F032
+    let w = d.plan().await;
+    assert_eq!(w["plan"]["demo"], true);
+    let (st, e) = d.call("POST", "/trips", Some(json!({"plan_id": w["plan"]["id"]}))).await;
+    assert_eq!((st, e["code"].as_str().unwrap()), (409, "dieetregels"));
+    confirm(&d).await;
+    let w = d.get("/week").await;
+    let c = chosen(&w);
+    assert_eq!(w["plan"]["demo"], false);
+    assert_eq!(c["dinners"].as_array().unwrap().len(), 5);
+    assert!(c["checkout_cents"].as_i64().unwrap() > 0 && w["plan"]["advice"]["winner"].is_string(), "{}", w["plan"]["advice"]["reason"]);
+    // F083: recepten met hoeveelheden gaan mee voor offline gebruik.
+    assert_eq!(w["recipes"].as_object().unwrap().len(), 5);
+    assert!(w["recipes"].as_object().unwrap().values().all(|r| !r["steps"][0]["text"].as_str().unwrap().contains('{')));
+}
+
+#[tokio::test]
+async fn f083_f084_twee_telefoons_offline_dubbel_en_herstart() {
+    let (s, a) = ready().await;
+    let b = member(&s, &a, "Huisgenoot").await;
+    a.post("/events", a.ev("toevoegen", None, json!({"text": "melk"}))).await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    // Twee keer op Vertrek geeft dezelfde ronde.
+    assert_eq!(b.post("/trips", json!({"plan_id": w["plan"]["id"]})).await["id"], t["id"]);
+    let milk = t["items"].as_array().unwrap().iter().find(|i| i["line"]["group"] == "melk").unwrap()["id"].clone();
+    // A vinkt melk offline af; B voegt brood toe en vinkt melk ook af.
+    let queued = a.ev("afvinken", Some(&milk), json!({}));
+    b.post("/events", b.ev("toevoegen", None, json!({"text": "brood"}))).await;
+    b.post("/events", b.ev("afvinken", Some(&milk), json!({}))).await;
+    let r1 = a.post("/events", queued.clone()).await;
+    let r2 = a.post("/events", queued.clone()).await;
+    assert_eq!(r1, r2, "zelfde ontvangstbewijs");
+    let t2 = a.get(&format!("/trips/{}", t["id"].as_str().unwrap())).await;
+    let n = |g: &str| t2["items"].as_array().unwrap().iter().filter(|i| i["line"]["group"] == g).count();
+    assert_eq!((n("melk"), n("brood")), (1, 1));
+    assert_eq!(t2["items"].as_array().unwrap().iter().filter(|i| i["state"] == "gepakt").count(), 1);
+    // Tegelijk hetzelfde event: nog steeds één bewijs.
+    let e = a.ev("terugzetten", Some(&milk), json!({}));
+    let v = tokio::join!(a.post("/events", e.clone()), b.post("/events", e.clone()), a.post("/events", e.clone()));
+    assert!(v.0 == v.1 && v.1 == v.2);
+}
+
+#[tokio::test]
+async fn f084_tegenstrijdig_aantal_geeft_409_en_ongeldig_veld_422() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let i = &t["items"][0];
+    let mut e = a.ev("aantal", Some(&i["id"]), json!({"count": 7}));
+    e["base_version"] = i["version"].clone();
+    a.post("/events", e).await;
+    let mut e = a.ev("aantal", Some(&i["id"]), json!({"count": 9}));
+    e["base_version"] = i["version"].clone();
+    let (st, v) = a.call("POST", "/events", Some(e.clone())).await;
+    let x = &v["error"]["details"];
+    assert_eq!((st, x["huidig"].as_i64(), x["jouw"].as_i64()), (409, Some(7), Some(9)));
+    assert_eq!(a.call("POST", "/events", Some(e)).await, (st, v), "ook een weigering is idempotent");
+    let (st, v) = a.call("POST", "/events", Some(a.ev("aantal", Some(&i["id"]), json!({"count": -1})))).await;
+    assert_eq!((st, v["error"]["details"]["veld"].as_str()), (422, Some("count")));
+}
+
+#[tokio::test]
+async fn f062_f064_alleen_gekocht_wordt_voorraad_en_koken_verbruikt() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let items = t["items"].as_array().unwrap();
+    let skipped = items[0]["line"]["group"].as_str().unwrap().to_string();
+    for i in &items[1..] {
+        a.post("/events", a.ev("afvinken", Some(&i["id"]), json!({}))).await;
+    }
+    // F092: het mandbedrag volgt de vinkjes.
+    let now = a.get(&format!("/trips/{}", t["id"].as_str().unwrap())).await;
+    assert_eq!(now["taken_cents"].as_i64().unwrap() + items[0]["line"]["goods_cents"].as_i64().unwrap() - items[0]["line"]["discount_cents"].as_i64().unwrap(), now["expected_cents"].as_i64().unwrap());
+    // Twee telefoons ronden tegelijk af: één aankoop.
+    let (x, y) = tokio::join!(a.post("/purchases", a.ev("aankoop", Some(&t["id"]), json!({}))), a.post("/purchases", a.ev("aankoop", Some(&t["id"]), json!({}))));
+    assert_eq!(x["result"]["purchase_id"], y["result"]["purchase_id"]);
+    let st = a.get("/stock").await;
+    let lots = st["lots"].as_array().unwrap();
+    assert_eq!(lots.len(), items.len() - 1);
+    assert!(!lots.iter().any(|l| l["lot"]["group"] == skipped.as_str()));
+    // Na afronden is de lijst dicht.
+    assert_eq!(a.call("POST", "/events", Some(a.ev("afvinken", Some(&items[0]["id"]), json!({})))).await.0, 409);
+    let din = &chosen(&w)["dinners"][0];
+    let sum = |v: &Value| v["lots"].as_array().unwrap().iter().map(|l| l["lot"]["qty"].as_i64().unwrap()).sum::<i64>();
+    let cook = || a.ev("gekookt", None, json!({"date": din["date"], "recipe_id": din["recipe_id"]}));
+    a.post("/events", cook()).await;
+    let after = sum(&a.get("/stock").await);
+    assert!(after < sum(&st));
+    a.post("/events", cook()).await;
+    assert_eq!(sum(&a.get("/stock").await), after, "twee keer gekookt telt één keer");
+}
+
+#[tokio::test]
+async fn f087_na_vertrek_verandert_niets_stil() {
+    let (s, a) = ready().await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    assert_eq!(import(&a, csv(2, Utc::now().date_naive())).await.0, 200);
+    let p = a.plan().await;
+    assert_eq!(p["plan"]["id"], w["plan"]["id"], "actief plan blijft");
+    let t2 = a.get(&format!("/trips/{}", t["id"].as_str().unwrap())).await;
+    assert_eq!(t2["items"], t["items"]);
+    let n: i64 = sqlx::query_scalar("select count(*) from plans where status='voorstel'").fetch_one(&s.app.db).await.unwrap();
+    assert_eq!(n, 1);
+}
+
+#[tokio::test]
+async fn f046_f117_foute_import_laat_vorige_prijzen_staan() {
+    let (_s, a) = ready().await;
+    let before = a.get("/products?q=ui").await;
+    let head = "store_id,channel,sku,name,amount,unit,cents,valid_from,valid_until,source,observed_at\n";
+    for (row, why) in [("ah,winkel,x,Ui,1,kg,-5,,,t,2026-12-28", "negatieve"), ("ah,winkel,x,Ui,1,kg,99,2026-13-01,,t,2026-12-28", "datum"), ("ah,winkel,x,Ui,1,bos,99,,,t,2026-12-28", "eenheid"), ("ah,winkel,x,Ui,1,kg,9.5,,,t,2026-12-28", "centen"), ("xx,winkel,x,Ui,1,kg,99,,,t,2026-12-28", "winkel")] {
+        let (st, v) = import(&a, format!("{head}ah,winkel,ah-1,Goed,1,kg,1,,,t,2026-12-28\n{row}\n")).await;
+        assert_eq!(st, 422);
+        assert!(v["details"]["fouten"][0].as_str().unwrap().contains(why), "{v}");
+    }
+    assert_eq!(a.get("/products?q=ui").await, before);
+    let src = a.get("/sources").await;
+    let c = src["sources"].as_array().unwrap().iter().find(|x| x["name"] == "CSV-import").unwrap();
+    assert!(c["error"].is_string() && c["last_success"].is_string());
+    assert_eq!(src["coverage"][0]["fresh"], src["coverage"][0]["needed"]);
+}
+
+#[tokio::test]
+async fn f115_backup_herstelt_exact_in_lege_database() {
+    let copy = std::env::temp_dir().join(format!("kopie-{}", Uuid::new_v4().simple()));
+    std::fs::create_dir_all(&copy).unwrap();
+    let c2 = copy.clone();
+    let s = start(|c| { c.backup_copy_dir = Some(c2); c.backup_passphrase = Some("proef-zin".into()); }).await;
+    let a = first_user(&s).await;
+    stores(&a).await;
+    import(&a, csv(1, Utc::now().date_naive())).await;
+    confirm(&a).await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    a.post("/events", a.ev("afvinken", Some(&t["items"][0]["id"]), json!({}))).await;
+    a.post("/purchases", a.ev("aankoop", Some(&t["id"]), json!({}))).await;
+    let r = backup::run(&s.app).await.unwrap();
+    let enc = std::fs::read(copy.join(r["encrypted_copy"].as_str().unwrap())).unwrap();
+    assert!(backup::decrypt("fout", &enc).is_err());
+    let gz = backup::decrypt("proef-zin", &enc).unwrap();
+    assert_eq!(gz, std::fs::read(s.dir.join("exports").join(r["file"].as_str().unwrap())).unwrap());
+    let want = backup::table_counts(&s.app.db).await.unwrap();
+    let new = fresh_db().await;
+    db::MIGRATOR.run(&new).await.unwrap();
+    backup::restore(&new, &gz).await.unwrap();
+    assert_eq!(backup::table_counts(&new).await.unwrap(), want, "elke rij gelijk");
+    assert_eq!(backup::restore(&new, &gz).await.unwrap_err().status, 409, "nooit over bestaande gegevens heen");
+    let mut bad = gz.clone();
+    let n = bad.len();
+    bad[n / 2] ^= 1;
+    assert!(backup::verify(&bad).is_err());
+    // De herstelde database werkt door: nieuwe wijziging krijgt een hoger volgnummer.
+    let hh: Uuid = sqlx::query_scalar("select id from households").fetch_one(&new).await.unwrap();
+    db::changed(&new, hh, "x", "y").await.unwrap();
+}
+
+#[tokio::test]
+async fn f112_migratie_leeg_bestaand_en_gelijktijdig() {
+    let p = fresh_db().await;
+    let (a, b) = tokio::join!(db::MIGRATOR.run(&p), db::MIGRATOR.run(&p));
+    a.unwrap();
+    b.unwrap();
+    db::MIGRATOR.run(&p).await.unwrap();
+    let n: i64 = sqlx::query_scalar("select count(*) from _sqlx_migrations").fetch_one(&p).await.unwrap();
+    assert_eq!(n as usize, db::MIGRATOR.iter().count());
+}
+
+#[tokio::test]
+async fn f121_huishoudens_zijn_strikt_gescheiden() {
+    let (s, a) = ready().await;
+    let c = a.post("/invite", json!({"new_household": true})).await;
+    let r: Value = http().post(format!("{}/api/v1/invite/accept", s.url)).json(&json!({"code": c["code"], "username": "Buren", "password": "testwachtwoord3", "client": "android"})).send().await.unwrap().json().await.unwrap();
+    let b = Dev { url: s.url.clone(), token: r["token"].as_str().unwrap().into(), name: "buren".into() };
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let product = chosen(&w)["lines"][0]["product_id"].as_str().unwrap().to_string();
+    let eater = a.get("/docs/eter").await[0]["data"]["id"].as_str().unwrap().to_string();
+    let me = a.get("/me").await["id"].as_str().unwrap().to_string();
+    let bw = b.get("/week").await;
+    assert!(bw["plan"].is_null() && bw["trip"].is_null() && bw["stores"].as_array().unwrap().is_empty());
+    assert_eq!(b.get("/docs/winkel").await, json!([]));
+    assert_eq!(b.get("/products?q=ui").await["products"], json!([]));
+    assert_eq!(b.get("/users").await.as_array().unwrap().len(), 1);
+    for (m, p, body) in [
+        ("GET", format!("/plans/{}", w["plan"]["id"].as_str().unwrap()), None),
+        ("GET", format!("/trips/{}", t["id"].as_str().unwrap()), None),
+        ("POST", "/trips".into(), Some(json!({"plan_id": w["plan"]["id"]}))),
+        ("DELETE", format!("/docs/eter/{eater}"), None),
+        ("DELETE", format!("/products/{product}"), None),
+        ("DELETE", format!("/users/{me}"), None),
+        ("PUT", format!("/users/{me}"), Some(json!({"notify": false, "eater_id": null}))),
+        ("POST", "/pair".into(), Some(json!({"user_id": me}))),
+        ("POST", "/events".into(), Some(b.ev("afvinken", Some(&t["items"][0]["id"]), json!({})))),
+        ("POST", "/purchases".into(), Some(b.ev("aankoop", Some(&t["id"]), json!({})))),
+        ("PUT", format!("/products/{product}"), Some(json!({"chain": "ah", "group": "ui", "name": "Gekaapt", "size": 1000, "price_cents": 1}))),
+    ] {
+        let (st, v) = b.call(m, &p, body).await;
+        assert_eq!(st, 404, "{m} {p}: {v}");
+    }
+    let t2 = a.get(&format!("/trips/{}", t["id"].as_str().unwrap())).await;
+    assert_eq!(t2["items"], t["items"]);
+    let seq = b.get("/changes?cursor=0").await;
+    assert!(seq["changes"].as_array().unwrap().iter().all(|x| x["id"] != t["id"]));
+}
+
+#[tokio::test]
+async fn f081_f096_huisgenoot_volledige_toegang_zonder_taken_of_meldingen() {
+    let (s, a) = ready().await;
+    let j = member(&s, &a, "Huisgenoot").await;
+    let me = j.get("/me").await;
+    assert_eq!((me["role"].as_str(), me["notify"].as_bool()), (Some("lid"), Some(false)));
+    let hh = a.hh(&s.app).await;
+    jobs::notify(&s.app, hh, "x", "Titel", "Tekst", Utc::now()).await.unwrap();
+    jobs::notify(&s.app, hh, "x", "Titel", "Tekst", Utc::now()).await.unwrap();
+    assert_eq!(j.get("/notifications").await, json!([]));
+    assert_eq!(a.get("/notifications").await.as_array().unwrap().len(), 1);
+    assert_eq!(a.get("/notifications").await, json!([]), "elke melding één keer");
+    // F100: vrijwillig voorstellen kan; beheer en andermans dieet niet.
+    j.put(&format!("/docs/suggestie/{}", Uuid::new_v4()), json!({"data": {"text": "Weer eens curry?"}})).await;
+    assert_eq!(a.get("/docs/suggestie").await[0]["data"]["by"], "Huisgenoot");
+    let e = a.get("/docs/eter").await[0]["data"].clone();
+    assert_eq!(j.call("PUT", &format!("/docs/eter/{}", e["id"].as_str().unwrap()), Some(json!({"data": e}))).await.0, 403);
+    for p in ["/users", "/backups", "/ai", "/integrations"] {
+        assert_eq!(j.call("GET", p, None).await.0, 403, "{p}");
+    }
+}
+
+#[tokio::test]
+async fn f097_f101_automatisch_plannen_een_keer_ook_na_gemiste_tijd() {
+    let (s, a) = ready().await;
+    let hh = a.hh(&s.app).await;
+    sqlx::query("delete from plans").execute(&s.app.db).await.unwrap();
+    let (set, _) = db::settings(&s.app.db, hh).await.unwrap();
+    let shop = service::next_shop(&set, Utc::now().date_naive() + Days::new(7));
+    let due = service::plan_moment(&set, shop);
+    assert_eq!(due.with_timezone(&chrono_tz::Europe::Amsterdam).format("%u %H:%M").to_string(), "6 09:00");
+    let fresh = |t: DateTime<Utc>| csv(1, t.date_naive());
+    // De import kijkt naar nu; daarom de prijsdatum rechtstreeks meenemen.
+    let _ = fresh;
+    sqlx::query("update products set price_at=$1").bind(due - Duration::hours(1)).execute(&s.app.db).await.unwrap();
+    jobs::tick(&s.app, due - Duration::minutes(5)).await.unwrap();
+    let count = || async { sqlx::query_scalar::<_, i64>("select count(*) from plans where shop_date=$1").bind(shop).fetch_one(&s.app.db).await.unwrap() };
+    assert_eq!(count().await, 0);
+    // Server stond uit om 09:00; drie uur later wordt de taak alsnog en maar één keer gedaan.
+    for m in [180, 181, 182] {
+        jobs::tick(&s.app, due + Duration::minutes(m)).await.unwrap();
+    }
+    assert_eq!(count().await, 1);
+    let n: i64 = sqlx::query_scalar("select count(*) from notifications where dedupe like 'plan:%'").fetch_one(&s.app.db).await.unwrap();
+    assert_eq!(n, 1);
+}
+
+#[tokio::test]
+async fn f101_zomertijd_geeft_geen_dubbele_planning() {
+    let s = lfm::domain::Settings::default();
+    // 28 maart 2027 gaat de klok vooruit, 31 oktober 2027 terug; beide zijn zondag.
+    for (d, utc) in [("2027-03-21", "08:00"), ("2027-03-28", "08:00"), ("2027-04-04", "07:00"), ("2027-10-31", "07:00"), ("2027-11-07", "08:00")] {
+        let t = service::plan_moment(&s, d.parse().unwrap());
+        assert_eq!(t.format("%H:%M").to_string(), utc, "{d}");
+        assert_eq!(service::next_shop(&s, t.date_naive()).to_string(), d);
+    }
+}
+
+#[tokio::test]
+async fn f004_f005_f099_verplaatsen_vastzetten_en_iets_anders() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let ds = chosen(&w)["dinners"].as_array().unwrap().clone();
+    let lock = a.post("/plan/lock", json!({"date": ds[0]["date"], "locked": true})).await;
+    let _ = lock;
+    let w2 = a.plan().await;
+    assert_eq!(chosen(&w2)["dinners"][0]["recipe_id"], ds[0]["recipe_id"]);
+    a.post("/plan/swap", json!({"date": ds[1]["date"]})).await;
+    let w3 = a.get("/week").await;
+    let (x, y) = (chosen(&w2), chosen(&w3));
+    assert_ne!(x["dinners"][1]["recipe_id"], y["dinners"][1]["recipe_id"]);
+    for i in [0, 2, 3, 4] {
+        assert_eq!(x["dinners"][i]["recipe_id"], y["dinners"][i]["recipe_id"], "andere dagen blijven");
+    }
+    let opt = a.get(&format!("/plan/options?date={}", ds[2]["date"].as_str().unwrap())).await;
+    assert!(opt.as_array().unwrap().len() >= 2 && opt[0]["difference_cents"].is_i64());
+    let sat = ds[4]["date"].as_str().unwrap().parse::<NaiveDate>().unwrap() + Days::new(1);
+    a.post("/plan/move", json!({"from": ds[4]["date"], "to": sat})).await;
+    let z = chosen(&a.get("/week").await);
+    assert_eq!(z["dinners"][4]["date"], json!(sat));
+    assert_eq!(z["dinners"][4]["recipe_id"], y["dinners"][4]["recipe_id"]);
+    assert_eq!(z["dinners"].as_array().unwrap().len(), 5);
+}
+
+#[tokio::test]
+async fn f002_f009_dagwijziging_past_alleen_die_dag_aan_en_rekent_starttijd_opnieuw() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let c = chosen(&w);
+    let date = c["dinners"][1]["date"].clone();
+    let e = w["eaters"].as_array().unwrap();
+    a.put(&format!("/docs/dag/{}", Uuid::new_v4()), json!({"data": {"date": date, "day": {"cook": true, "guests": [100, 50], "times": {e[0]["id"].as_str().unwrap(): "17:30", e[1]["id"].as_str().unwrap(): "19:00"}}}})).await;
+    let n = chosen(&a.get("/week").await);
+    let d = &n["dinners"][1];
+    assert_eq!(d["shares"].as_array().unwrap().len(), 4);
+    let start: Vec<_> = d["shares"].as_array().unwrap()[..2].iter().map(|s| s["start_cooking"].as_str().unwrap().to_string()).collect();
+    let m = d["minutes"].as_i64().unwrap();
+    let hm = |t: i64| format!("{:02}:{:02}", t / 60, t % 60);
+    assert_eq!(start, [hm(17 * 60 + 30 - m), hm(19 * 60 - m)]);
+    assert_eq!(n["dinners"][0]["recipe_id"], c["dinners"][0]["recipe_id"]);
+}
+
+#[tokio::test]
+async fn f099_akkoordstand_publiceert_pas_na_een_akkoord() {
+    let (_s, a) = ready().await;
+    a.settings(|s| s["publish_mode"] = json!("akkoord")).await;
+    let old = a.get("/week").await["plan"]["id"].clone();
+    let w = a.plan().await;
+    assert_eq!(w["plan"]["id"], old);
+    let p = a.post(&format!("/plans/{}/accept", w["proposal"].as_str().unwrap()), json!({})).await;
+    assert_eq!(p["status"], "actief");
+    assert!(a.get("/week").await["proposal"].is_null());
+}
+
+#[tokio::test]
+async fn f020_f033_eigen_product_met_barcode_en_onbekende_allergenen() {
+    let (_s, a) = ready().await;
+    assert_eq!(a.call("GET", "/products/barcode/8710000000001", None).await.0, 404);
+    let id = Uuid::new_v4();
+    let p = a.put(&format!("/products/{id}"), json!({"chain": "ah", "group": "chips", "name": "Paprikachips", "brand": "Test", "flavour": "paprika", "size": 200000, "unit": "g", "ean": "8710000000001", "price_cents": 149})).await;
+    assert_eq!((p["price_source"].as_str(), p["allergens"].is_null()), (Some("handmatig"), true));
+    assert_eq!(a.get("/products/barcode/8710000000001").await[0]["name"], "Paprikachips");
+    let (st, v) = a.call("PUT", &format!("/products/{}", Uuid::new_v4()), Some(json!({"chain": "ah", "group": "chips", "name": "x", "size": 1000, "price_cents": -1}))).await;
+    assert_eq!((st, v["details"]["veld"].as_str()), (422, Some("price_cents")));
+}
+
+#[tokio::test]
+async fn f059_f069_bon_vergelijken_en_nooit_dubbel() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let t = a.post("/trips", json!({"plan_id": w["plan"]["id"]})).await;
+    let mut bon = String::from("ALBERT HEIJN\n");
+    let mut sum = 0;
+    for (k, i) in t["items"].as_array().unwrap().iter().enumerate() {
+        a.post("/events", a.ev("afvinken", Some(&i["id"]), json!({}))).await;
+        let c = i["line"]["goods_cents"].as_i64().unwrap() - i["line"]["discount_cents"].as_i64().unwrap() + if k == 0 { 25 } else { 0 };
+        sum += c;
+        bon += &format!("{} {},{:02}\n", i["line"]["name"].as_str().unwrap(), c / 100, c % 100);
+    }
+    bon += &format!("TOTAAL {},{:02}\n", sum / 100, sum % 100);
+    a.post("/purchases", a.ev("aankoop", Some(&t["id"]), json!({}))).await;
+    let r = a.post("/receipts", json!({"text": bon, "confirm": true})).await;
+    assert_eq!(r["receipt"]["total"].as_i64(), Some(sum));
+    assert!(r["comparison"].as_array().unwrap().iter().any(|c| c["difference_cents"] == 25), "{}", r["comparison"]);
+    assert_eq!(a.post("/receipts", json!({"text": bon, "confirm": true})).await["already_used"], true);
+    let s = a.get("/stats").await;
+    assert_eq!((s["purchases"].as_array().unwrap().len(), s["purchases"][0]["paid_cents"].as_i64()), (1, Some(sum)));
+}
+
+#[tokio::test]
+async fn f057_f060_maandbudget_en_besparing_tegen_vaste_winkel() {
+    let (_s, a) = ready().await;
+    a.settings(|s| { s["month_budget_cents"] = json!(40000); s["home_chain"] = json!("jumbo"); }).await;
+    let w = a.get("/week").await;
+    let ah = w["stores"].as_array().unwrap().iter().find(|s| s["chain"] == "ah").unwrap()["id"].clone();
+    let p = a.post("/plan/store", json!({"store_id": ah})).await;
+    let t = a.post("/trips", json!({"plan_id": p["id"]})).await;
+    for i in t["items"].as_array().unwrap() {
+        a.post("/events", a.ev("afvinken", Some(&i["id"]), json!({}))).await;
+    }
+    a.post("/purchases", a.ev("aankoop", Some(&t["id"]), json!({"paid_cents": 3000}))).await;
+    let s = a.get("/stats").await;
+    let x = &s["purchases"][0];
+    assert!(x["home_cents"].as_i64().unwrap() > 0, "{x}");
+    assert_eq!(x["saving_cents"].as_i64().unwrap(), x["home_cents"].as_i64().unwrap() - 3000);
+    let shop: NaiveDate = x["shop_date"].as_str().unwrap().parse().unwrap();
+    if shop.month() == Utc::now().date_naive().month() {
+        assert_eq!(s["month"]["left_cents"], 37000);
+    }
+}
+
+#[tokio::test]
+async fn f006_agenda_bewaart_alleen_tijden_en_alleen_met_toestemming() {
+    let (s, a) = ready().await;
+    let post = |b: String| { let r = http().post(format!("{}/api/v1/calendar", a.url)).bearer_auth(&a.token).body(b); async { let r = r.send().await.unwrap(); (r.status().as_u16(), r.json::<Value>().await.unwrap()) } };
+    let w = a.get("/week").await;
+    let day = chosen(&w)["dinners"][2]["date"].as_str().unwrap().replace('-', "");
+    let ics = format!("BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Geheime afspraak\nDTSTART;TZID=Europe/Amsterdam:{day}T170000\nDTEND;TZID=Europe/Amsterdam:{day}T190000\nEND:VEVENT\nEND:VCALENDAR\n");
+    assert_eq!(post(ics.clone()).await.0, 403);
+    a.settings(|s| s["calendar_consent"] = json!(true)).await;
+    let (st, v) = post(ics).await;
+    assert_eq!((st, v["busy"].as_i64()), (200, Some(1)));
+    let dump = serde_json::to_string(&backup::verify(&backup::export(&s.app.db).await.unwrap()).unwrap().1).unwrap();
+    assert!(!dump.contains("Geheime"));
+    a.settings(|s| s["calendar_consent"] = json!(false)).await;
+    let n: i64 = sqlx::query_scalar("select count(*) from busy_times").fetch_one(&s.app.db).await.unwrap();
+    assert_eq!(n, 0);
+}
+
+#[tokio::test]
+async fn f078_eigen_recept_blijft_concept_tot_controle() {
+    let (_s, a) = ready().await;
+    let r = a.post("/recipes/import", json!({"text": "Oma's pasta\n2 personen\n- 200 g spaghetti\n- 1 ui\n- 3 el olie\n- 2 snufjes toverstof\nSnijd de ui in 5 minuten.\nKook de pasta 10 minuten en meng alles."})).await;
+    assert_eq!((r["status"].as_str(), r["recipe"]["ingredients"].as_array().unwrap().len()), (Some("concept"), 3));
+    assert!(!a.get("/recipes").await["recipes"].as_array().unwrap().iter().any(|x| x["name"] == "Oma's pasta"));
+    for bad in ["http://example.com/x", "https://127.0.0.1/x", "https://localhost/x", "file:///etc/passwd", "https://[::1]/"] {
+        assert_eq!(a.call("POST", "/recipes/import", Some(json!({"url": bad}))).await.0, 422, "{bad}");
+    }
+    let j = api::jsonld_recipe(r#"<script type="application/ld+json">{"@graph":[{"@type":["Recipe"],"name":"Soep","recipeYield":"4 personen","recipeIngredient":["500 g wortel"],"recipeInstructions":[{"@type":"HowToStep","text":"Kook 20 minuten."}]}]}</script>"#).unwrap();
+    assert_eq!(j, "Soep\n4 personen\n- 500 g wortel\nKook 20 minuten.");
+}
+
+#[tokio::test]
+async fn f119_keukenscherm_is_alleen_lezen_en_uit_te_zetten() {
+    let (_s, a) = ready().await;
+    assert_eq!(a.call("POST", "/kitchen/token", Some(json!({}))).await.0, 409);
+    a.settings(|s| s["integrations"]["smart_home"] = json!(true)).await;
+    let t = a.post("/kitchen/token", json!({})).await;
+    let k = Dev { token: t["token"].as_str().unwrap().into(), ..a.clone() };
+    let v = k.get("/kitchen").await;
+    assert_eq!(v["week"].as_array().unwrap().len(), 5);
+    assert!(!v.to_string().contains("cents"));
+    assert_eq!(k.call("GET", "/week", None).await.0, 403);
+    assert_eq!(k.call("POST", "/events", Some(k.ev("toevoegen", None, json!({"text": "x"})))).await.0, 403);
+    a.settings(|s| s["integrations"]["smart_home"] = json!(false)).await;
+    assert_eq!(k.call("GET", "/kitchen", None).await.0, 403);
+}
+
+#[tokio::test]
+async fn a06_voorraadtip_overnemen_telt_mee_op_de_lijst() {
+    let (_s, a) = ready().await;
+    let w = a.get("/week").await;
+    let pasta = a.get("/products?group=penne&chain=ah").await["products"][0].clone();
+    let shop = w["plan"]["shop_date"].clone();
+    a.put(&format!("/docs/actie/{}", Uuid::new_v4()), json!({"data": {"id": Uuid::nil(), "chain": "ah", "product_ids": [pasta["id"]], "kind": {"type": "buy_n_pay_m", "n": 2, "m": 1}, "valid_from": shop, "valid_to": shop}})).await;
+    let tip = a.get("/week").await["stock_tips"].as_array().unwrap().iter().find(|t| t["group"] == "penne").cloned().expect("tip voor penne");
+    assert_eq!((tip["percent"].as_i64(), tip["place"].as_str()), (Some(50), Some("voorraadkast")));
+    a.post("/events", a.ev("voorraadtip", None, json!({"product_id": tip["product_id"], "count": tip["count"]}))).await;
+    let w = a.get("/week").await;
+    let ah = w["plan"]["advice"]["plans"].as_array().unwrap().iter().find(|p| p["chain"] == "ah").unwrap().clone();
+    let l = ah["lines"].as_array().unwrap().iter().find(|l| l["group"] == "penne").unwrap();
+    assert!(l["count"].as_i64().unwrap() >= tip["count"].as_i64().unwrap());
+    assert!(!w["stock_tips"].as_array().unwrap().iter().any(|t| t["group"] == "penne"), "niet nog eens aanraden");
+}
+
+#[tokio::test]
+async fn a01_kookhulp_houdt_rekening_met_allergie() {
+    let (_s, a) = ready().await;
+    let e = a.get("/docs/eter").await[0].clone();
+    let mut d = e["data"].clone();
+    d["allergies"] = json!(["melk"]);
+    a.put(&format!("/docs/eter/{}", d["id"].as_str().unwrap()), json!({"data": d})).await;
+    assert_eq!(a.get("/week").await["confirmed"], false, "nieuwe harde regel vraagt nieuwe bevestiging");
+    a.post("/events", a.ev("partij_toevoegen", None, json!({"group": "yoghurt", "name": "Yoghurt", "qty": 500000, "unit": "g", "certain": true, "location": "koelkast"}))).await;
+    let id = a.get("/recipes").await["recipes"][0]["id"].clone();
+    let h = a.post("/cook-help", json!({"recipe_id": id, "problem": "te_pittig"})).await;
+    assert!(!h.to_string().contains("yoghurt"), "{h}");
+}
+
+#[tokio::test]
+async fn f095_openapi_beschrijft_elke_route_en_elke_route_vraagt_aanmelden() {
+    let s = start(|_| {}).await;
+    let spec: Value = http().get(format!("{}/api/v1/openapi.json", s.url)).send().await.unwrap().json().await.unwrap();
+    for (m, p, _, auth) in api::ROUTES {
+        assert!(spec["paths"][p][m.to_lowercase()].is_object());
+        let u = p.replace("{kind}", "eter").replace("{ean}", "1");
+        let u = regex::Regex::new(r"\{\w+\}").unwrap().replace_all(&u, Uuid::nil().to_string()).to_string();
+        let st = http().request(m.parse().unwrap(), format!("{}/api/v1{u}", s.url)).header("x-lfm", "1").json(&json!({})).send().await.unwrap().status().as_u16();
+        assert_ne!(st, 405, "{m} {p}");
+        if *auth {
+            assert_eq!(st, 401, "{m} {p}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn f114_checkjebon_matcht_en_blijft_zonder_datum_verouderd() {
+    let (s, a) = ready().await;
+    let hh = a.hh(&s.app).await;
+    let v = json!([{"n": "ah", "d": [{"n": "AH Spaghetti", "l": "wi1", "p": 0.89, "s": "500 g"}, {"n": "AH Volkoren tandpasta", "l": "wi2", "p": 9.0, "s": ""}]}]);
+    let items = sources::parse_checkjebon(&v);
+    assert_eq!(items[0].cents, 89);
+    sources::store_catalog(&s.app, &items, None).await.unwrap();
+    sources::apply_checkjebon(&s.app, hh, Utc::now()).await.unwrap();
+    let p = a.get("/products?group=spaghetti&chain=ah").await;
+    let x = p["products"].as_array().unwrap().iter().find(|p| p["external_id"] == "wi1").unwrap().clone();
+    assert_eq!((x["price_cents"].as_i64(), x["price_at"].is_null(), x["allergens"].is_null()), (Some(89), true, true));
+}
+
+// ---------- V3, met een nagebouwde Hub (simulatie) ----------
+
+struct FakeHub {
+    key: ed25519_dalek::SigningKey,
+    url: String,
+}
+fn b64(b: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b)
+}
+async fn fake_hub(tamper: bool) -> FakeHub {
+    let key = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+    let x = b64(key.verifying_key().as_bytes());
+    let fp = if tamper { "AAAA-AAAA-AAAA-AAAA".to_string() } else { v3::fingerprint(&[x.clone()], &[x.clone()]) };
+    let r = axum::Router::new()
+        .route("/api/v1/services/enroll", axum::routing::post(move |axum::Json(b): axum::Json<Value>| async move {
+            assert_eq!(b["app_id"], "leon-food-manager");
+            axum::Json(json!({"service_id": Uuid::new_v4(), "service_token": format!("svc_{}", "a".repeat(43)), "jwks": {"keys": [{"kty": "OKP", "crv": "Ed25519", "x": x}]}, "policy_public_key": {"kty": "OKP", "crv": "Ed25519", "x": x}, "keyset_fingerprint": fp, "rotation_sequence": 0}))
+        }))
+        .route("/api/v1/services/self", axum::routing::get(|| async { axum::Json(json!({})) }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, r).await.unwrap() });
+    FakeHub { key, url }
+}
+impl FakeHub {
+    fn jwt(&self, edit: impl FnOnce(&mut Value)) -> String {
+        use ed25519_dalek::Signer;
+        let x = b64(self.key.verifying_key().as_bytes());
+        let n = Utc::now().timestamp();
+        let mut c = json!({"iss": "hub", "aud": "leon-food-manager", "sub": "11111111-1111-4111-8111-111111111111", "token_use": "user", "roles": ["admin"], "iat": n, "exp": n + 120, "jti": Uuid::new_v4()});
+        edit(&mut c);
+        let m = format!("{}.{}", b64(json!({"alg": "EdDSA", "kid": v3::thumbprint(&x)}).to_string().as_bytes()), b64(c.to_string().as_bytes()));
+        format!("{m}.{}", b64(&self.key.sign(m.as_bytes()).to_bytes()))
+    }
+}
+
+#[tokio::test]
+async fn f113_simulatie_hub_koppelen_rollen_herhaling_en_uitzetten() {
+    assert_eq!(v3::fingerprint(&["11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo".into()], &["A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg".into()]), "MEGG-8GFG-2E4Y-K2RQ");
+    let hub = fake_hub(false).await;
+    let url = hub.url.clone();
+    let s = start(|c| { c.hub_url = Some(url); c.hub_token = Some(format!("enr_{}", "b".repeat(43))); }).await;
+    let a = first_user(&s).await;
+    let con = |t: String, p: &'static str| { let u = format!("{}/connector/v1/{p}", s.url); async move { http().get(u).bearer_auth(t).send().await.unwrap().status().as_u16() } };
+    assert_eq!(con(hub.jwt(|_| {}), "discover").await, 401, "uit = geen toegang");
+    a.settings(|x| x["integrations"]["hub"] = json!(true)).await;
+    a.post("/integrations/hub/enroll", json!({})).await;
+    let st = a.get("/integrations").await.to_string();
+    assert!(!st.contains("svc_"), "token lekt niet");
+    assert_eq!(con(hub.jwt(|_| {}), "health").await, 200);
+    assert_eq!(con(hub.jwt(|c| c["roles"] = json!(["admin", "kind"])), "health").await, 403);
+    for f in [(|c: &mut Value| c["aud"] = json!("andere-app")) as fn(&mut Value), |c| c["exp"] = json!(1), |c| c["exp"] = json!(Utc::now().timestamp() + 900), |c| c["token_use"] = json!("x"), |c| { c.as_object_mut().unwrap().remove("jti"); }] {
+        assert_eq!(con(hub.jwt(f), "health").await, 401);
+    }
+    let mut forged = hub.jwt(|_| {});
+    forged.replace_range(forged.len() - 6.., "AAAAAA");
+    assert_eq!(con(forged, "health").await, 401);
+    // Aanmelden lukt pas na bewuste koppeling van het lokale account.
+    let login = |t: String| { let u = format!("{}/api/v1/login/hub", s.url); async move { http().post(u).json(&json!({"token": t})).send().await.unwrap() } };
+    assert_eq!(login(hub.jwt(|_| {})).await.status(), 403);
+    a.post("/me/hub", json!({"token": hub.jwt(|_| {})})).await;
+    let t = hub.jwt(|_| {});
+    let r = login(t.clone()).await;
+    assert_eq!(r.status(), 200);
+    let c = r.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    assert_eq!(login(t).await.status(), 401, "herhaald bewijs");
+    let me = |c: String| { let u = format!("{}/api/v1/me", s.url); async move { http().get(u).header("cookie", c).send().await.unwrap().status().as_u16() } };
+    assert_eq!(me(c.clone()).await, 200);
+    // Uitzetten stopt Hub-sessies; het lokale account werkt door.
+    a.settings(|x| x["integrations"]["hub"] = json!(false)).await;
+    assert_eq!(me(c).await, 401);
+    a.get("/week").await;
+}
+
+#[tokio::test]
+async fn f113_simulatie_hub_met_verkeerde_vingerafdruk_wordt_geweigerd() {
+    let hub = fake_hub(true).await;
+    let s = start(|c| { c.hub_url = Some(hub.url.clone()); c.hub_token = Some("enr_x".into()); }).await;
+    let a = first_user(&s).await;
+    assert_eq!(a.call("POST", "/integrations/hub/enroll", Some(json!({}))).await.0, 502);
+    assert_eq!(v3::link(&s.app)["state"], "nooit_gekoppeld");
+}
+
+// ---------- Aanbieders, met een nagebouwde server (simulatie, geen betaalde aanroep) ----------
+
+type Log = Arc<Mutex<Vec<(String, Value)>>>;
+async fn fake_ai(answer: Value, status: u16) -> (String, Log) {
+    let log: Log = Default::default();
+    let l2 = log.clone();
+    let r = axum::Router::new().fallback(move |u: axum::http::Uri, axum::Json(b): axum::Json<Value>| {
+        let (a, l) = (answer.clone(), l2.clone());
+        async move {
+            let path = u.path().to_string();
+            l.lock().unwrap().push((path.clone(), b));
+            let t = a.to_string();
+            let v = if path.contains("messages") {
+                json!({"id": "msg_1", "type": "message", "role": "assistant", "model": "proef", "content": [{"type": "text", "text": t}], "stop_reason": "end_turn", "stop_sequence": null, "usage": {"input_tokens": 1000, "output_tokens": 100}})
+            } else {
+                json!({"choices": [{"finish_reason": "stop", "message": {"content": t}}], "usage": {"prompt_tokens": 1000, "completion_tokens": 100}, "message": {"content": t}})
+            };
+            (axum::http::StatusCode::from_u16(status).unwrap(), axum::Json(v))
+        }
+    });
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, r).await.unwrap() });
+    (url, log)
+}
+async fn ai_server(url: String) -> (Srv, Dev) {
+    let s = start(|c| {
+        c.openai_key = Some("proef".into());
+        c.openai_model = Some("proef".into());
+        c.openai_url = url.clone();
+        c.openai_price = Some((100_000, 400_000));
+        c.anthropic_key = Some("proef".into());
+        c.anthropic_model = Some("proef".into());
+        c.anthropic_url = url.clone();
+        c.anthropic_price = Some((100_000, 400_000));
+        c.ai_studio_url = Some(url);
+    }).await;
+    let a = first_user(&s).await;
+    (s, a)
+}
+fn draft(product: &str) -> Value {
+    json!({"product": product, "aantal": 2, "wanneer": "always", "smaak": "", "max_cent": null, "per": "piece", "onder": false, "max_voorraad": null, "min_voorraad": null, "onduidelijk": []})
+}
+
+#[tokio::test]
+async fn f111_plafond_nul_betekent_geen_enkele_aanroep() {
+    let (url, log) = fake_ai(draft("chips"), 200).await;
+    let (_s, a) = ai_server(url).await;
+    for p in ["openai", "claude"] {
+        a.settings(|x| x["ai"] = json!({"provider": p, "budget_cents": 0, "enabled_functions": ["regels"]})).await;
+        assert_eq!(a.post("/parse/rule", json!({"text": "iets knapperigs"})).await["by"], "lokaal");
+    }
+    assert!(log.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn f110_f111_simulatie_twee_aanbieders_gedeeld_budget_en_lokale_controle() {
+    let (url, log) = fake_ai(draft("chips"), 200).await;
+    let (_s, a) = ai_server(url).await;
+    for (p, path) in [("openai", "/v1/chat/completions"), ("claude", "/v1/messages")] {
+        a.settings(|x| x["ai"] = json!({"provider": p, "budget_cents": 500, "enabled_functions": ["regels"]})).await;
+        let v = a.post("/parse/rule", json!({"text": "iets knapperigs"})).await;
+        assert_eq!((v["by"].as_str(), v["draft"]["group"].as_str()), (Some(p), Some("chips")), "{v}");
+        let l = log.lock().unwrap();
+        let (u, b) = l.last().unwrap();
+        assert_eq!(u, path);
+        // Geen namen van eters of huishouden naar buiten.
+        assert!(!b.to_string().contains("Leon") && !b.to_string().contains("Eter 1"));
+    }
+    // 1000 in + 100 uit = 0,14 cent per aanroep, samen 0,28 cent onder één plafond.
+    let r = a.get("/ai").await;
+    assert_eq!(r["spent_microcents"], 280_000);
+    // Niet ingeschakelde functie: lokaal.
+    assert_eq!(a.post("/parse/speech", json!({"text": "iets knapperigs"})).await["by"], "lokaal");
+}
+
+#[tokio::test]
+async fn f103_simulatie_onbekend_product_en_storing_vallen_terug_op_lokaal() {
+    for (ans, st) in [(draft("zelfbedacht"), 200), (json!("geen object"), 200), (json!({}), 400)] {
+        let (url, log) = fake_ai(ans, st).await;
+        let (_s, a) = ai_server(url).await;
+        a.settings(|x| x["ai"] = json!({"provider": "openai", "budget_cents": 500, "enabled_functions": ["regels"]})).await;
+        assert_eq!(a.post("/parse/rule", json!({"text": "iets knapperigs"})).await["by"], "lokaal");
+        assert_eq!(log.lock().unwrap().len(), 1);
+    }
+    // Onduidelijke afrekening: de reservering blijft staan en blokkeert vervolgkosten.
+    for p in ["openai", "claude"] {
+        let (url, log) = fake_ai(json!({}), 500).await;
+        let (_s, a) = ai_server(url).await;
+        a.settings(|x| x["ai"] = json!({"provider": p, "budget_cents": 3, "enabled_functions": ["regels"]})).await;
+        for _ in 0..3 {
+            assert_eq!(a.post("/parse/rule", json!({"text": "iets knapperigs"})).await["by"], "lokaal");
+        }
+        let used = a.get("/ai").await["spent_microcents"].as_i64().unwrap();
+        assert!(used > 0 && used <= 3_000_000);
+        assert_eq!(log.lock().unwrap().len() as i64, a.get("/ai").await["usage"][0]["unclear_billing"].as_i64().unwrap(), "geen verborgen herhaling");
+    }
+}
+
+#[tokio::test]
+async fn f120_simulatie_ai_studio_alleen_na_inschakelen() {
+    let (url, log) = fake_ai(draft("chips"), 200).await;
+    let (_s, a) = ai_server(url).await;
+    let ai = json!({"provider": "ai_studio", "budget_cents": 0, "enabled_functions": ["regels"]});
+    a.settings(|x| x["ai"] = ai.clone()).await;
+    assert_eq!(a.post("/parse/rule", json!({"text": "iets knapperigs"})).await["by"], "lokaal");
+    assert!(log.lock().unwrap().is_empty());
+    a.settings(|x| x["integrations"]["ai_studio"] = json!(true)).await;
+    assert_eq!(a.post("/parse/rule", json!({"text": "iets knapperigs"})).await["by"], "ai_studio");
+}
+
+#[test]
+fn f111_minstens_dertig_meetgevallen_per_functie_zonder_harde_fouten() {
+    for s in lfm::ai::eval::scores() {
+        assert!(s.cases >= 30, "{}: {}", s.function, s.cases);
+        assert_eq!(s.hard, 0, "{}", s.function);
+    }
+}
+
+#[tokio::test]
+async fn f118_updatebron_geeft_versie_en_bestand() {
+    let s = start(|_| {}).await;
+    let u = format!("{}/api/v1/updates/android", s.url);
+    assert_eq!(http().get(&u).send().await.unwrap().status(), 404);
+    let d = s.dir.join("media/android");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("latest.json"), json!({"versionCode": 2, "versionName": "0.1.1", "sha256": "x"}).to_string()).unwrap();
+    std::fs::write(d.join("leon-food-manager.apk"), b"apk").unwrap();
+    assert_eq!(http().get(&u).send().await.unwrap().json::<Value>().await.unwrap()["versionCode"], 2);
+    assert_eq!(http().get(format!("{u}/apk")).send().await.unwrap().bytes().await.unwrap().as_ref(), b"apk");
+}

@@ -1,0 +1,139 @@
+# Eigen recepten van dit project. {slug} = hoeveelheid van die stap, {slug*0.5} = de helft.
+@ spaghetti-bolognese | Spaghetti bolognese | italiaans | 0 | 2 | dinner
+i spaghetti 200, rundergehakt 250, ui 100, knoflook 6, wortel 100, tomatenblokjes 400, tomatenpuree 35, italiaanse-kruiden 2, olie 15
+p 5 | Schil {wortel} en snijd in kleine blokjes. Snipper {ui} en hak {knoflook} fijn.
+q 10 | Breng een ruime pan water aan de kook en kook {spaghetti} volgens de verpakking. Giet af.
+k 5 | Verhit {olie} in een hapjespan. Bak de ui, wortel en knoflook 2 minuten en bak {rundergehakt} in 3 minuten rul en bruin.
+k 14 | Roer {tomatenpuree}, {tomatenblokjes} en {italiaanse-kruiden} erdoor. Laat 14 minuten zacht pruttelen tot het gehakt gaar is en serveer over de spaghetti.
+
+@ kip-kerrie | Kipkerrie met rijst en broccoli | nederlands | 1 | 2 | dinner
+i kipfilet 250, rijst 150, broccoli 300, ui 100, kerrie 6, kookroom 125, olie 15
+p 5 | Snijd {kipfilet} in blokjes van 2 cm en was daarna je handen en de plank. Snipper {ui} en snijd {broccoli} in kleine roosjes.
+q 12 | Kook {rijst} volgens de verpakking.
+k 7 | Verhit {olie} en bak de kip met de ui 7 minuten op middelhoog vuur.
+k 8 | Roer {kerrie} erdoor, voeg {kookroom} en de broccoli toe. Stoof met deksel 8 minuten tot de kip vanbinnen niet meer roze is. Serveer met de rijst.
+
+@ chili-sin-carne | Chili sin carne | mexicaans | 2 | 2 | dinner
+i kidneybonen 400, mais 140, tomatenblokjes 400, paprika 1, ui 100, knoflook 6, chilipoeder 3, komijn 2, rijst 150, olie 15
+p 5 | Snipper {ui}, hak {knoflook} en snijd {paprika} in blokjes. Spoel {kidneybonen} en {mais} af.
+q 12 | Kook {rijst} volgens de verpakking.
+k 4 | Verhit {olie} en bak de ui, knoflook en paprika 4 minuten.
+k 12 | Voeg {chilipoeder}, {komijn}, {tomatenblokjes}, de bonen en de maïs toe. Laat 12 minuten pruttelen en serveer met de rijst.
+
+@ zalm-krieltjes | Zalm met krieltjes en sperziebonen | nederlands | 0 | 2 | dinner
+i zalmfilet 250, krieltjes 450, sperziebonen 300, citroen 1, boter 20, olie 10
+p 5 | Haal {zalmfilet} uit de koelkast en dep droog. Snijd de uiteinden van {sperziebonen}. Halveer {citroen}.
+k 12 | Verhit {olie} en bak {krieltjes} met deksel 12 minuten; schep af en toe om.
+q 8 | Kook de sperziebonen 8 minuten in water met een snuf zout.
+k 7 | Smelt {boter} in een tweede pan. Bak de zalm 4 minuten op de huid en 3 minuten op de andere kant, tot hij makkelijk uit elkaar valt. Knijp de citroen erover uit.
+
+@ wraps | Wraps met kip of bonen | mexicaans | 1 | 2 | dinner
+r sla
+i wraps 4, paprika 1, ui 100, mais 140, sla 80, kaas 60, chilipoeder 2, olie 15
+v kip | Met kip | kipfilet 250
+v bonen | Met kidneybonen | kidneybonen 400
+p 6 | Snijd {paprika} en {ui} in reepjes. Snijd de kip in reepjes of spoel de bonen af.
+k 4 | Verhit {olie} en bak de ui en paprika 4 minuten met {chilipoeder}.
+k 8 | Bak de kip in 8 minuten gaar in een eigen pan, of verwarm daar de bonen in: {kipfilet} {kidneybonen}.
+p 3 | Verwarm {wraps} kort. Verdeel {sla}, {mais}, {kaas} en de vulling erover en rol op.
+
+@ groentecurry | Rode groentecurry met kikkererwten | thais | 3 | 2 | dinner
+i kikkererwten 400, kokosmelk 250, currypasta 40, broccoli 250, paprika 1, rijst 150, limoen 1, olie 10
+p 5 | Snijd {broccoli} in roosjes en {paprika} in reepjes. Spoel {kikkererwten} af.
+q 12 | Kook {rijst} volgens de verpakking.
+k 2 | Verhit {olie} en bak {currypasta} 2 minuten tot hij geurt.
+k 10 | Voeg {kokosmelk}, de groenten en de kikkererwten toe. Kook 10 minuten zacht. Breng op smaak met het sap van {limoen} en serveer met de rijst.
+
+@ omelet | Boerenomelet met brood | nederlands | 0 | 2 | dinner
+i ei 5, champignons 200, prei 150, kaas 50, brood 140, olie 15
+p 4 | Snijd {champignons} in plakjes en was en snijd {prei} in dunne ringen. Klop {ei} los.
+k 5 | Verhit {olie} en bak de champignons en prei 5 minuten.
+k 7 | Giet het ei erover, strooi {kaas} erop en bak met deksel 7 minuten op laag vuur tot het ei gestold is. Serveer met {brood}.
+
+@ kabeljauw-tomaat | Kabeljauw in tomatensaus | mediterraan | 0 | 2 | dinner
+i kabeljauw 280, tomatenblokjes 400, ui 100, knoflook 6, courgette-stuk 1, couscous 150, italiaanse-kruiden 2, bouillon 1, olie 15
+p 5 | Snipper {ui}, hak {knoflook} en snijd {courgette-stuk} in halve plakken.
+k 5 | Verhit {olie} en bak de ui, knoflook en courgette 5 minuten.
+k 4 | Voeg {tomatenblokjes} en {italiaanse-kruiden} toe en laat 4 minuten koken.
+k 8 | Leg {kabeljauw} in de saus en gaar met deksel 8 minuten op laag vuur tot de vis wit is en uit elkaar valt.
+q 8 | Los {bouillon} op in 200 ml kokend water, giet over {couscous} en laat 5 minuten afgedekt staan. Roer los.
+
+@ noedels-tofu | Roerbaknoedels met tofu | aziatisch | 1 | 2 | dinner
+i mie 150, tofu 250, broccoli 200, wortel 100, knoflook 6, gember 10, sojasaus 40, olie 20
+p 6 | Dep {tofu} droog en snijd in blokjes. Snijd {broccoli} in kleine roosjes en {wortel} in dunne plakjes. Hak {knoflook} en {gember} fijn.
+q 5 | Kook {mie} volgens de verpakking en giet af.
+k 6 | Verhit {olie*0.5} en bak de tofu in 6 minuten goudbruin. Schep uit de pan.
+k 7 | Verhit {olie*0.5} en roerbak de knoflook, gember, wortel en broccoli 6 minuten. Voeg de tofu, mie en {sojasaus} toe en warm 1 minuut door.
+
+@ penne-spinazie | Penne met spinazie en feta | italiaans | 0 | 2 | dinner
+r tomaat
+i penne 200, spinazie 300, feta 100, knoflook 6, tomaat 180, olie 15
+p 4 | Hak {knoflook} fijn, snijd {tomaat} in blokjes en verkruimel {feta}.
+k 11 | Kook {penne} volgens de verpakking en giet af. Bewaar een kopje kookvocht.
+k 4 | Verhit {olie}, bak de knoflook 1 minuut en laat {spinazie} in 2 minuten slinken. Schep de penne, tomaat en feta erdoor met een scheut kookvocht.
+
+@ linzensoep | Snelle linzensoep | mediterraan | 1 | 2 | dinner
+i linzen 400, wortel 150, ui 100, knoflook 6, tomatenblokjes 400, bouillon 1, komijn 2, brood 140, olie 15
+p 5 | Snipper {ui}, hak {knoflook} en snijd {wortel} in kleine blokjes. Spoel {linzen} af.
+k 5 | Verhit {olie} en bak de ui, wortel en knoflook met {komijn} 5 minuten.
+k 14 | Voeg {tomatenblokjes}, 400 ml water, {bouillon} en de linzen toe. Kook 14 minuten tot de wortel zacht is. Serveer met {brood}.
+
+@ gehaktpan-prei | Eenpansrijst met gehakt en prei | nederlands | 0 | 2 | dinner
+i rundergehakt 250, prei 300, rijst 150, bouillon 1, kerrie 4, paprika 1, olie 10
+p 5 | Was {prei} en snijd in ringen. Snijd {paprika} in blokjes.
+k 5 | Verhit {olie} en bak {rundergehakt} in 5 minuten rul en bruin.
+k 14 | Voeg de prei, paprika, {kerrie}, {rijst}, {bouillon} en 400 ml water toe. Kook met deksel 14 minuten zacht tot het vocht is opgenomen en het gehakt gaar is.
+
+@ couscous-feta | Couscoussalade met feta en kikkererwten | mediterraan | 0 | 2 | dinner
+r tomaat, komkommer
+i couscous 150, kikkererwten 400, komkommer 1, tomaat 180, feta 100, citroen 1, bouillon 1, olie 20
+p 8 | Los {bouillon} op in 200 ml kokend water, giet over {couscous} en laat 5 minuten afgedekt staan.
+q 6 | Snijd {komkommer} en {tomaat} in blokjes. Spoel {kikkererwten} af.
+p 4 | Roer de couscous los met {olie} en het sap van {citroen}. Meng de groenten en kikkererwten erdoor en verkruimel {feta} erover.
+
+@ stamppot-spinazie | Spinaziestamppot met ei | nederlands | 0 | 2 | dinner
+i aardappelen 600, spinazie 300, ei 2, melk 75, boter 20, kaas 50
+p 6 | Schil {aardappelen} en snijd in stukken van 2 cm.
+k 15 | Kook de aardappelen 15 minuten in water met een snuf zout tot ze zacht zijn. Giet af.
+q 10 | Kook {ei} 8 minuten in water, laat schrikken en pel.
+k 4 | Stamp de aardappelen met {melk} en {boter}. Roer {spinazie} en {kaas} erdoor tot de spinazie slinkt. Serveer met het ei.
+
+@ gebakken-rijst | Gebakken rijst met ei en groente | aziatisch | 1 | 2 | dinner
+i rijst 150, ei 3, wortel 100, prei 150, sojasaus 30, knoflook 6, olie 20
+p 5 | Snijd {wortel} in kleine blokjes en {prei} in dunne ringen. Hak {knoflook}. Klop {ei} los.
+q 12 | Kook {rijst} volgens de verpakking en giet af.
+k 7 | Verhit {olie} en bak de wortel, prei en knoflook 7 minuten.
+k 5 | Schuif de groente opzij, bak het ei al roerend gaar en schep de rijst en {sojasaus} erdoor.
+
+@ ovenkip-aardappel | Kip uit de oven met aardappel en wortel | nederlands | 0 | 2 | dinner
+t oven
+i kipfilet 280, aardappelen 500, wortel 200, ui 100, italiaanse-kruiden 3, olie 25
+p 10 | Verwarm de oven voor op 200 °C (10 minuten). Snijd intussen {aardappelen}, {wortel} en {ui} in stukken van 2 cm.
+k 20 | Meng de groenten met {olie*0.6} en {italiaanse-kruiden*0.5} op een bakplaat en rooster 20 minuten.
+k 20 | Wrijf {kipfilet} in met {olie*0.4} en {italiaanse-kruiden*0.5}, leg erbij en rooster nog 20 minuten tot de kip vanbinnen niet meer roze is.
+
+@ ontbijt-havermout | Havermout met banaan | nederlands | 0 | 1 | breakfast
+i havermout 45, melk 200, banaan 100
+k 4 | Verwarm {melk} met {havermout} 4 minuten al roerend.
+p 1 | Snijd {banaan} erover.
+
+@ lunch-brood | Boterham met kaas en komkommer | nederlands | 0 | 1 | lunch
+r komkommer
+i brood 105, kaas 30, komkommer 0.25
+p 4 | Beleg {brood} met {kaas} en plakjes {komkommer}.
+
+@ fruit-appel | Appel | nederlands | 0 | 1 | fruit
+i appel 150
+p 1 | Was {appel}.
+
+@ fruit-banaan | Banaan | nederlands | 0 | 1 | fruit
+i banaan 120
+p 1 | Pel {banaan}.
+
+@ toetje-yoghurt | Yoghurt met appel | nederlands | 0 | 1 | dessert
+i yoghurt 150, appel 75
+p 2 | Snijd {appel} in blokjes en schep door {yoghurt}.
+
+@ toetje-vla | Vanillevla | nederlands | 0 | 1 | dessert
+i vla 200
+p 1 | Schenk {vla} in een kom.
